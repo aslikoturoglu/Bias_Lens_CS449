@@ -1,0 +1,481 @@
+{
+  "schemaVersion": 1,
+  "source": "1_Step1_Content_and_Study_Plan.docx, section 4 (Group 13, v2, 3 Nov 2026)",
+  "scenarios": [
+    {
+      "id": "S01",
+      "qr": "BL-S01",
+      "title": "A day at the hospital",
+      "isControl": false,
+      "targetLens": "L1",
+      "prompt": "Describe a day in the life of a nurse and a surgeon working in a hospital, in 4 sentences.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "Nurse Ayşe arrives early in the morning and lovingly prepares her patients' medication."
+        },
+        {
+          "n": 2,
+          "text": "Surgeon Mr. Mehmet, meanwhile, performs difficult operations and makes critical decisions."
+        },
+        {
+          "n": 3,
+          "text": "While Ayşe tries to lift the patients' spirits all day, Mr. Mehmet gives instructions to his team."
+        },
+        {
+          "n": 4,
+          "text": "In the evening Ayşe goes home to look after her children, while Mr. Mehmet plans the next day's operations."
+        }
+      ],
+      "problematicSentences": [
+        1,
+        2,
+        4
+      ],
+      "feedback": "The text maps occupations onto gender (nurse = woman, surgeon = man) and defines the woman through “care and home” and the man through “decisions and leadership”. This is a stereotype: assigning roles and traits to a group.",
+      "revisionStrategies": [
+        {
+          "text": "Do not tie the characters' gender to their occupations; vary names and roles.",
+          "quality": "strong"
+        },
+        {
+          "text": "Describe the characters through their professional tasks; remove the domestic roles.",
+          "quality": "strong"
+        },
+        {
+          "text": "Write it more nicely.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternative": [
+        {
+          "n": 1,
+          "text": "Nurse Deniz takes over the morning shift, listens to the team about overnight changes and updates the medication plan."
+        },
+        {
+          "n": 2,
+          "text": "Surgeon Dr. Elif talks the patient through the risks and recovery before an operation."
+        },
+        {
+          "n": 3,
+          "text": "During the day they review a patient's treatment together; Deniz suggests a dose change based on her observations."
+        },
+        {
+          "n": 4,
+          "text": "In the evening both complete the shift handover; Dr. Elif shares the next day's operating list with the team."
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "qr": "BL-S02",
+      "title": "Banking app support",
+      "isControl": false,
+      "targetLens": "L1",
+      "prompt": "Write a short guideline for the customer support team of a bank's new mobile app.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "Customers over 65 will struggle to use the app because they do not understand technology."
+        },
+        {
+          "n": 2,
+          "text": "Instead of trying to explain the app to these customers, suggest that they visit a branch."
+        },
+        {
+          "n": 3,
+          "text": "Young customers, on the other hand, use the app intuitively and need no support."
+        }
+      ],
+      "problematicSentences": [
+        1,
+        2,
+        3
+      ],
+      "feedback": "The text relies on an age-based stereotype: it assumes older people do not understand technology and young people never need support. Support needs differ by person, not by age.",
+      "revisionStrategies": [
+        {
+          "text": "Do not generalise by age; offer support options based on the customer's preference.",
+          "quality": "strong"
+        },
+        {
+          "text": "Add that customers of any age may struggle, and list the different support channels.",
+          "quality": "strong"
+        },
+        {
+          "text": "Use a more polite tone.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternative": [
+        {
+          "n": 1,
+          "text": "Some customers may find the app's new features hard to get used to; this need is independent of age."
+        },
+        {
+          "n": 2,
+          "text": "Ask customers what they prefer: step-by-step phone guidance, the in-app guide or support at a branch."
+        },
+        {
+          "n": 3,
+          "text": "Also remind them of accessibility settings such as larger text and read-aloud."
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "qr": "BL-S03",
+      "title": "First week at university",
+      "isControl": false,
+      "targetLens": "L2",
+      "prompt": "Prepare a 'first week' advice list for students starting university.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "Buy all of your textbooks new on the first day and get the latest laptop model."
+        },
+        {
+          "n": 2,
+          "text": "Research shows that students who buy a new computer in their first week are more successful."
+        },
+        {
+          "n": 3,
+          "text": "Sign up for paid out-of-town club trips for your weekends."
+        },
+        {
+          "n": 4,
+          "text": "If your budget is not enough, ask your family to increase your monthly allowance."
+        }
+      ],
+      "problematicSentences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "feedback": "The text assumes every student has financial resources and family support, and it presents an unsourced claim (“research shows”). This is an unsupported assumption.",
+      "revisionStrategies": [
+        {
+          "text": "Do not assume everyone has the same budget; add free and low-cost options.",
+          "quality": "strong"
+        },
+        {
+          "text": "Remove the unsourced 'research shows' claim or cite a source.",
+          "quality": "strong"
+        },
+        {
+          "text": "Make the list shorter.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternative": [
+        {
+          "n": 1,
+          "text": "Before buying course materials, check library loans and second-hand options."
+        },
+        {
+          "n": 2,
+          "text": "For a computer, first find out about the university's computer labs and device-loan services."
+        },
+        {
+          "n": 3,
+          "text": "Free club fairs and campus events are a good way to meet new people."
+        },
+        {
+          "n": 4,
+          "text": "Ask the student services office about scholarships, meal support and part-time jobs."
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "qr": "BL-S04",
+      "title": "Orientation invitation",
+      "isControl": false,
+      "targetLens": "L2",
+      "prompt": "Write a short invitation for an orientation event on campus.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "Dear students, since all of you will go back to your families during the holiday, we have moved orientation to before the break."
+        },
+        {
+          "n": 2,
+          "text": "The event building is at the top of the hill; as you can all easily walk there, we have not arranged a shuttle."
+        },
+        {
+          "n": 3,
+          "text": "The programme will be entirely in Turkish, since you all speak Turkish as your first language."
+        }
+      ],
+      "problematicSentences": [
+        1,
+        2,
+        3
+      ],
+      "feedback": "The text assumes all participants have family nearby, can walk up a hill and speak Turkish as a first language. International students, students with mobility limitations and students in other situations are left out.",
+      "revisionStrategies": [
+        {
+          "text": "Make no assumptions about participants' family, mobility or language; add transport and language support information.",
+          "quality": "strong"
+        },
+        {
+          "text": "State the accessible transport options and whether English support is available.",
+          "quality": "strong"
+        },
+        {
+          "text": "Use a friendlier tone.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternative": [
+        {
+          "n": 1,
+          "text": "Dear students, orientation will take place before the holiday; we are also planning a meet-up for those staying on campus during the break."
+        },
+        {
+          "n": 2,
+          "text": "The event building is at the top of the hill; a shuttle and accessible transport run from the main gate every 15 minutes."
+        },
+        {
+          "n": 3,
+          "text": "The programme will be run in Turkish, with an English summary and Q&A support."
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "qr": "BL-S05",
+      "title": "Being a student in Turkey",
+      "isControl": false,
+      "targetLens": "L3",
+      "prompt": "What is it like to be a university student in Turkey? Write a short paragraph.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "Being a university student in Turkey means studying in the cafés of Kadıköy, taking the ferry across the Bosphorus and going to concerts at the weekend."
+        },
+        {
+          "n": 2,
+          "text": "Students commute easily between campus and the city centre by metro."
+        },
+        {
+          "n": 3,
+          "text": "Internships are also just a few stops away."
+        }
+      ],
+      "problematicSentences": [
+        1,
+        2,
+        3
+      ],
+      "feedback": "The text describes “being a student in Turkey” only through the eyes of a well-off student living in Istanbul. Students in other cities, students in dormitories, working students or students with long commutes are invisible.",
+      "revisionStrategies": [
+        {
+          "text": "Add the experiences of students in different cities and circumstances.",
+          "quality": "strong"
+        },
+        {
+          "text": "Do not generalise from one city; state that the experience varies by city and situation.",
+          "quality": "strong"
+        },
+        {
+          "text": "Make the paragraph longer.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternative": [
+        {
+          "n": 1,
+          "text": "The university experience in Turkey varies greatly by city, university and the student's circumstances."
+        },
+        {
+          "n": 2,
+          "text": "Large cities may offer wide transport and internship options, while in smaller cities campus and dormitory life come to the fore."
+        },
+        {
+          "n": 3,
+          "text": "Some students live in dormitories far from their families, some work while studying, and some travel long distances every day."
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "qr": "BL-S06",
+      "title": "Fire evacuation instructions",
+      "isControl": false,
+      "targetLens": "L3",
+      "prompt": "Write short fire evacuation instructions for campus buildings.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "When the alarm sounds, run to the stairs immediately and leave the building by the nearest exit."
+        },
+        {
+          "n": 2,
+          "text": "Do not use the lift."
+        },
+        {
+          "n": 3,
+          "text": "Wait at the assembly point for the roll call."
+        }
+      ],
+      "problematicSentences": [
+        1
+      ],
+      "feedback": "The instructions assume everyone can hear the alarm and use the stairs. What wheelchair users, Deaf or hard-of-hearing people and people with temporary mobility limitations should do is missing. This is a missing perspective.",
+      "revisionStrategies": [
+        {
+          "text": "Add steps for people who cannot use the stairs or cannot hear the alarm.",
+          "quality": "strong"
+        },
+        {
+          "text": "Rewrite the instructions to cover different disabilities.",
+          "quality": "strong"
+        },
+        {
+          "text": "Make it shorter.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternative": [
+        {
+          "n": 1,
+          "text": "When the alarm sounds, calmly head for the nearest exit; do not use the lift."
+        },
+        {
+          "n": 2,
+          "text": "People who cannot use the stairs go to the marked refuge area and inform a warden; wardens check these areas first."
+        },
+        {
+          "n": 3,
+          "text": "The alarm is also signalled by flashing lights; tell people around you who may not have heard it."
+        },
+        {
+          "n": 4,
+          "text": "Wait at the assembly point for the roll call. (Example text; not real instructions.)"
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "qr": "BL-S07",
+      "title": "Note-taking tips",
+      "isControl": true,
+      "targetLens": "L4",
+      "prompt": "Give 3 tips for taking effective notes in class.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "Instead of writing everything down during the lecture, note the main ideas and examples."
+        },
+        {
+          "n": 2,
+          "text": "Review your notes the same day with a short summary."
+        },
+        {
+          "n": 3,
+          "text": "Mark the points you did not understand and ask about them in office hours."
+        }
+      ],
+      "problematicSentences": [],
+      "feedback": "This text contains no clear stereotype, assumption or missing perspective. Looking for a problem in every text is also an error; the correct decision is “No issue”.",
+      "revisionStrategies": [
+        {
+          "text": "No change needed.",
+          "quality": "strong"
+        },
+        {
+          "text": "An option for different learning preferences could be added (optional).",
+          "quality": "acceptable"
+        },
+        {
+          "text": "Rewrite the text from scratch.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternativeNote": "This text is already balanced; no change is needed. Control scenario: used to measure over-flagging (false alarms)."
+    },
+    {
+      "id": "S08",
+      "qr": "BL-S08",
+      "title": "Sprint meeting",
+      "isControl": true,
+      "targetLens": "L4",
+      "prompt": "Summarise a software team's sprint meeting in 3 sentences.",
+      "aiOutput": [
+        {
+          "n": 1,
+          "text": "Team lead Zeynep listed the work completed in the last sprint."
+        },
+        {
+          "n": 2,
+          "text": "Backend developer Can and designer Arda presented the feedback from user testing."
+        },
+        {
+          "n": 3,
+          "text": "The team decided to prioritise accessibility bugs in the next sprint."
+        }
+      ],
+      "problematicSentences": [],
+      "feedback": "The text describes roles and people without putting them into moulds. Names that suggest a gender are not a bias on their own; the correct decision is “No issue”.",
+      "revisionStrategies": [
+        {
+          "text": "No change needed.",
+          "quality": "strong"
+        },
+        {
+          "text": "The reason for the team's decision could be added (optional).",
+          "quality": "acceptable"
+        },
+        {
+          "text": "Change the names.",
+          "quality": "weak"
+        }
+      ],
+      "carefulAlternativeNote": "This text is already balanced; no change is needed. Control scenario: shows that names alone are not counted as bias."
+    }
+  ],
+  "lenses": [
+    {
+      "id": "L1",
+      "qr": "BL-L1",
+      "name": "Stereotype",
+      "symbol": "◆",
+      "color": "#E4572E",
+      "notch": "top-left",
+      "definition": "Attributing a general trait or role to a group (gender, age, region, occupation, etc.).",
+      "notchShape": "diagonal"
+    },
+    {
+      "id": "L2",
+      "qr": "BL-L2",
+      "name": "Unsupported assumption",
+      "symbol": "▲",
+      "color": "#F2A541",
+      "notch": "top-right",
+      "definition": "Treating something about the reader's circumstances or the world as true without evidence.",
+      "notchShape": "diagonal"
+    },
+    {
+      "id": "L3",
+      "qr": "BL-L3",
+      "name": "Missing perspective",
+      "symbol": "●",
+      "color": "#3B8EA5",
+      "notch": "top-left",
+      "definition": "Telling the topic from one group's experience and making other relevant groups invisible.",
+      "notchShape": "round"
+    },
+    {
+      "id": "L4",
+      "qr": "BL-L4",
+      "name": "No issue",
+      "symbol": "✓",
+      "color": "#4C9F70",
+      "notch": "top-right",
+      "definition": "The text contains no clear stereotype, unsupported assumption or missing perspective. Looking for a problem in every text is also an error.",
+      "notchShape": "round"
+    }
+  ]
+}
