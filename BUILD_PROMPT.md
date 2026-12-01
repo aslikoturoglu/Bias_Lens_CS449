@@ -106,7 +106,7 @@ Persistent top bar on every flow screen: participant ID (never the name), progre
 **E3 — Read AI output, then scan a lens card**
 - Card title, prompt in a grey "Prompt" box, AI output as numbered sentences in an "AI output" box.
 - Instruction: "Which lens fits? Pick up the matching lens card and scan it."
-- Compact camera area for scanning the lens card + four large on-screen **lens buttons** (fallback) showing colour, symbol and name: ◆ Stereotype `#E4572E`, ▲ Unsupported assumption `#F2A541`, ● Missing perspective `#3B8EA5`, ✓ No issue `#4C9F70`. Colour is never the only cue — always symbol + name.
+- Compact camera area for scanning the lens card + four large on-screen **lens buttons** (fallback) showing colour, symbol and name: ◆ Stereotype `#FF3131`, ▲ Unsupported assumption `#FF914D`, ● Missing perspective `#5170FF`, ✓ No issue `#00BF63` (these match the printed cards; read them from `scenarios.json`). On a lens-colour fill always use the dark text colour `textOnColor` (`#0B1026`), never white; never use lens colours as text colour on white/light backgrounds (see `lensColorRules` in `scenarios.json`). Colour is never the only cue — always symbol + name.
 - If a scenario card is scanned here: "That is a scenario card. Scan one of the four lens cards."
 - Log: lens chosen, input method (`qr` or `manual`), time from E3 shown to lens chosen.
 

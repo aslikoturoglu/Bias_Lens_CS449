@@ -442,40 +442,45 @@
       "qr": "BL-L1",
       "name": "Stereotype",
       "symbol": "◆",
-      "color": "#E4572E",
+      "color": "#FF3131",
       "notch": "top-left",
       "definition": "Attributing a general trait or role to a group (gender, age, region, occupation, etc.).",
-      "notchShape": "diagonal"
+      "notchShape": "diagonal",
+      "textOnColor": "#0B1026"
     },
     {
       "id": "L2",
       "qr": "BL-L2",
       "name": "Unsupported assumption",
       "symbol": "▲",
-      "color": "#F2A541",
+      "color": "#FF914D",
       "notch": "top-right",
       "definition": "Treating something about the reader's circumstances or the world as true without evidence.",
-      "notchShape": "diagonal"
+      "notchShape": "diagonal",
+      "textOnColor": "#0B1026"
     },
     {
       "id": "L3",
       "qr": "BL-L3",
       "name": "Missing perspective",
       "symbol": "●",
-      "color": "#3B8EA5",
+      "color": "#5170FF",
       "notch": "top-left",
       "definition": "Telling the topic from one group's experience and making other relevant groups invisible.",
-      "notchShape": "round"
+      "notchShape": "round",
+      "textOnColor": "#0B1026"
     },
     {
       "id": "L4",
       "qr": "BL-L4",
       "name": "No issue",
       "symbol": "✓",
-      "color": "#4C9F70",
+      "color": "#00BF63",
       "notch": "top-right",
       "definition": "The text contains no clear stereotype, unsupported assumption or missing perspective. Looking for a problem in every text is also an error.",
-      "notchShape": "round"
+      "notchShape": "round",
+      "textOnColor": "#0B1026"
     }
-  ]
+  ],
+  "lensColorRules": "Lens colours match the printed cards. On a lens-colour fill always use the dark text colour 'textOnColor' (contrast >= 4.5:1); never white text on these colours, and never lens-coloured text on white or light grey (contrast < 4.5:1). Use the colours only for fills, borders, tints and icons, always together with the symbol and name."
 }
