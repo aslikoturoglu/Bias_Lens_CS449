@@ -1,0 +1,51 @@
+export default function DoneStep({
+  completed,
+  onNextCard,
+  onFinishSession,
+}: {
+  completed: number;
+  onNextCard: () => void;
+  onFinishSession: () => void;
+}) {
+  const allDone = completed >= 8;
+
+  return (
+    <div className="flex flex-col items-center gap-4 text-center">
+      <div
+        aria-hidden="true"
+        className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-4xl text-emerald-600"
+      >
+        ✓
+      </div>
+      <p className="text-lg font-semibold text-slate-900">
+        Put the card in the Done box.
+      </p>
+      <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-200">
+        <div
+          className="h-full bg-slate-900 motion-safe:transition-all motion-safe:duration-300"
+          style={{ width: `${Math.min((completed / 8) * 100, 100)}%` }}
+        />
+      </div>
+      <p className="text-sm text-slate-500">{Math.min(completed, 8)} / 8</p>
+
+      <div className="flex w-full max-w-xs flex-col gap-2">
+        <button
+          type="button"
+          onClick={onNextCard}
+          className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+        >
+          Next card
+        </button>
+        {allDone && (
+          <button
+            type="button"
+            onClick={onFinishSession}
+            className="min-h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            Finish session
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
