@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import AdminGate from "../../components/AdminGate.tsx";
+import { getLensChallenge } from "../../content/lensChallenges.ts";
 import { getLens, getScenario } from "../../content/scenarios.ts";
 import { useDataStore } from "../../data/context.tsx";
-import type { CardResult, Participant } from "../../data/types.ts";
+import type {
+  CardResult,
+  LensChallengeResult,
+  Participant,
+} from "../../data/types.ts";
+import { summarizeLensChallenges } from "../../lib/lensProgress.ts";
 
 function resumeHref(participant: Participant): string {
   return participant.condition === "cards"
@@ -115,11 +121,49 @@ function CardResultCard({ result }: { result: CardResult }) {
   );
 }
 
+function LensResultCard({ result }: { result: LensChallengeResult }) {
+  const lens = getLens(result.lensId);
+  const challenge = getLensChallenge(result.lensId);
+  const chosenOption = challenge?.options.find(
+    (o) => o.id === result.chosenOptionId,
+  );
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-slate-200 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-slate-900">
+          {result.lensId} — {lens?.name ?? "Unknown lens"}
+          {result.isRepeat && (
+            <span className="ml-2 rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+              Repeat
+            </span>
+          )}
+        </h3>
+        <span className="text-xs text-slate-500">
+          {new Date(result.completedAt).toLocaleString()}
+        </span>
+      </div>
+
+      <p className="text-sm text-slate-700">
+        {result.correct ? "✓ Correct" : "✗ Incorrect"} — chose{" "}
+        <strong>{result.chosenCategory}</strong>
+        {chosenOption && <>: "{chosenOption.text}"</>} ({result.inputMethod})
+      </p>
+
+      <p className="text-xs text-slate-400">
+        Option order shown: {result.optionOrder.join(", ")} · Time to answer:{" "}
+        {formatMs(result.timeToAnswerMs)}
+      </p>
+    </div>
+  );
+}
+
 function ParticipantDetailDashboard() {
   const { pid } = useParams<{ pid: string }>();
   const store = useDataStore();
   const [participant, setParticipant] = useState<Participant | null>(null);
   const [results, setResults] = useState<CardResult[]>([]);
+  const [lensResults, setLensResults] = useState<LensChallengeResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -127,14 +171,20 @@ function ParticipantDetailDashboard() {
     let cancelled = false;
     (async () => {
       const p = await store.getParticipant(pid);
-      const r = await store.listCardResults({
-        participantId: pid,
-        includeDemo: true,
-      });
+      const [r, lr] = await Promise.all([
+        store.listCardResults({ participantId: pid, includeDemo: true }),
+        store.listLensChallengeResults({
+          participantId: pid,
+          includeDemo: true,
+        }),
+      ]);
       if (!cancelled) {
         setParticipant(p ?? null);
         setResults(
           [...r].sort((a, b) => (a.completedAt < b.completedAt ? -1 : 1)),
+        );
+        setLensResults(
+          [...lr].sort((a, b) => (a.completedAt < b.completedAt ? -1 : 1)),
         );
         setLoading(false);
       }
@@ -170,6 +220,7 @@ function ParticipantDetailDashboard() {
 
   const resumable =
     participant.status === "registered" || participant.status === "in_progress";
+  const lensSummary = summarizeLensChallenges(lensResults);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -189,7 +240,11 @@ function ParticipantDetailDashboard() {
         <span>Condition: {participant.condition}</span>
         <span>Set order: {participant.setOrder}</span>
         <span>Status: {participant.status}</span>
-        <span>{results.length} / 8 completed</span>
+        <span>{results.length} / 8 scenarios completed</span>
+        <span>
+          {lensSummary.completed}/4 lens challenges completed,{" "}
+          {lensSummary.correct}/4 correct
+        </span>
       </div>
 
       {resumable && (
@@ -201,6 +256,9 @@ function ParticipantDetailDashboard() {
         </Link>
       )}
 
+      <h2 className="text-base font-semibold text-slate-900">
+        Scenario cards
+      </h2>
       <div className="flex flex-col gap-3">
         {results.map((r) => (
           <CardResultCard key={r.id} result={r} />
@@ -208,6 +266,20 @@ function ParticipantDetailDashboard() {
         {results.length === 0 && (
           <p className="text-sm text-slate-500">
             No cards completed by this participant yet.
+          </p>
+        )}
+      </div>
+
+      <h2 className="text-base font-semibold text-slate-900">
+        Lens challenges
+      </h2>
+      <div className="flex flex-col gap-3">
+        {lensResults.map((r) => (
+          <LensResultCard key={r.id} result={r} />
+        ))}
+        {lensResults.length === 0 && (
+          <p className="text-sm text-slate-500">
+            No lens challenges completed by this participant yet.
           </p>
         )}
       </div>
