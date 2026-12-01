@@ -1,6 +1,6 @@
 # Status
 
-Last updated: end of Phase 6 (2026-12-01). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: lens card challenges feature (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
@@ -38,6 +38,14 @@ Last updated: end of Phase 6 (2026-12-01). Kept up to date at the end of every p
 - Exports: `participants_study.csv`, `card_results.csv`, `events.csv`, `contacts.csv` (behind a names warning), full JSON backup + import.
 - Demo participant creation, sound on/off + vibration test + "type DELETE" full reset.
 - QR accuracy test page (`#/admin/qr-test`) with per-card pass/fail against the ≥95% / <2 s criterion.
+
+**Lens card challenges + dual progress counters** (feature branch, after Phase 6)
+- `content/lens_challenges.json` (one challenge per lens L1–L4, four options each) loaded through a typed `src/content/lensChallenges.ts`, same pattern as `scenarios.ts`.
+- E2 now accepts both card types ("Scan a scenario card or a lens card"). A scenario card behaves as before; a lens card (QR `BL-L1`…`BL-L4`, manual code `L1`…`L4`, or an on-screen lens button) opens a new Lens Challenge screen for that lens. The old "that is a lens card" message on E2 is gone. E3's behaviour is unchanged: there, a lens card is still the diagnosis step for the open scenario.
+- Lens Challenge screen (`#/p/:pid/lens/:lensId`): lens-coloured header with symbol/name/definition, the question, four shuffled tappable options (A–D, order logged per participant). After "Check": correct answers get "Yes — …", incorrect answers get neutral "Another way to see it: …" plus the participant's own explanation — never red/"wrong" wording — then all four options are revealed with symbol + name (colour is never the only cue). Only the first attempt is scored; scanning an already-completed lens again asks "You already completed this lens. Do it again?" and logs a non-scoring repeat. "Complete lens" vibrates and shows "Put the lens card back on the table — you will use it again for the scenario cards." (lens cards are never put in the Done box).
+- New `LensChallengeResult` record (Dexie schema v2, migration preserves existing v1 data) and matching CSV export (`lens_results.csv`, no names), facilitator participants table column ("x/4 completed, y/4 correct"), and participant detail view section.
+- `FlowTopBar` shows two always-visible counters, "Scenarios: x/8" and "Bias lenses: y/4" (aria-labelled, text-based, wraps without overflowing on narrow phones), mirrored by a second progress strip of the 4 lens symbols next to the existing 8-scenario strip. "Finish" requires 8/8 scenarios and 4/4 lenses; a facilitator can still end a session early.
+- Unit tests for scoring, shuffle/order logging, and counters (repeats excluded); a Playwright flow (manual code `L1` → answer → complete) verified at all 5 target viewports with no horizontal overflow.
 
 ## Under development / planned
 
