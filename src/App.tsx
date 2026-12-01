@@ -1,7 +1,8 @@
 import { HashRouter, Routes, Route } from "react-router";
 import ErrorBoundary from "./components/ErrorBoundary.tsx";
 import { DataStoreProvider } from "./data/context.tsx";
-import AdminPlaceholderPage from "./pages/AdminPlaceholderPage.tsx";
+import AdminPage from "./pages/AdminPage.tsx";
+import AdminQrTestPage from "./pages/AdminQrTestPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 import PrivacyPage from "./pages/PrivacyPage.tsx";
@@ -20,7 +21,8 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/admin" element={<AdminPlaceholderPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/qr-test" element={<AdminQrTestPage />} />
             <Route path="/p/:pid/scan" element={<ScanScenarioPage />} />
             <Route path="/p/:pid/scenario/:sid" element={<ScenarioFlowPage />} />
             <Route path="/p/:pid/sheet" element={<SheetPlaceholderPage />} />
