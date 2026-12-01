@@ -23,10 +23,19 @@ async function seedParticipant(store: ReturnType<typeof createTestStore>) {
   });
 }
 
+// Waits for the "lens_challenge_started" event rather than just the
+// session row: that event is only logged once the component's `session`
+// state (not just the Dexie row) is populated, avoiding a race where
+// Check/manual code clicks land before the component can act on them.
 async function waitForSessionReady(store: ReturnType<typeof createTestStore>) {
   await waitFor(async () => {
-    const sessions = await store.listSessionsByParticipant("P001");
-    expect(sessions.length).toBeGreaterThan(0);
+    const events = await store.listEvents({
+      participantId: "P001",
+      includeDemo: true,
+    });
+    expect(events.some((e) => e.type === "lens_challenge_started")).toBe(
+      true,
+    );
   });
 }
 
