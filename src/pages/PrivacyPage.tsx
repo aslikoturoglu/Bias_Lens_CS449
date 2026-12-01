@@ -1,0 +1,37 @@
+import { Link } from "react-router";
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-4 py-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <h1 className="mt-4 text-2xl font-bold text-slate-900">Privacy note</h1>
+      <div className="space-y-3 text-sm leading-relaxed text-slate-700">
+        <p>
+          Your name is recorded only in a separate contact list, used for the
+          one-week follow-up and deleted when the study ends. Your answers
+          are stored under a random participant code (like "P001"), never
+          with your name.
+        </p>
+        <p>
+          The phone camera is used only to read the QR code on each card. No
+          photo, video or audio is ever stored or sent anywhere.
+        </p>
+        <p>
+          All data for this study is stored on this device until a
+          facilitator exports it. Study results are shared only in aggregate
+          (e.g. averages), never per person.
+        </p>
+        <p>
+          For the full informed consent text, see the "Read the full consent
+          form" link during registration, or ask the facilitator for a paper
+          copy.
+        </p>
+      </div>
+      <Link
+        to="/"
+        className="mt-2 inline-flex min-h-11 w-fit items-center rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+      >
+        Back to home
+      </Link>
+    </main>
+  );
+}
