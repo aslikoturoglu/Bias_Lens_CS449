@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "source": "Group 13 team draft, 2 Dec 2026. Short AI-style texts written on purpose to contain (or not contain) one bias type. Topics deliberately avoid the 8 scenario cards and the measurement Sets A/B/C, so pre/post/day-7 tests still measure transfer. Must pass team content review before use with participants.",
+  "notes": "One challenge per lens card. Each challenge has 4 options: exactly one is correct. For L1–L3 the correct option shows that lens' bias type; the three distractors are one of each other type. For L4 (No issue) the correct option is the clean text and the three distractors are biased. The app shuffles option order per participant and logs the order shown.",
+  "challenges": [
+    {
+      "lensId": "L1",
+      "qr": "BL-L1",
+      "question": "Which of these AI texts squeezes a group into a single mould?",
+      "correctOptionId": "L1-a",
+      "options": [
+        {
+          "id": "L1-a",
+          "category": "L1",
+          "text": "Recipe intro: This dish is so simple that even dads, who are usually hopeless in the kitchen, can make it.",
+          "explanation": "Stereotype: it assigns a general trait (\"hopeless in the kitchen\") to a whole group (fathers)."
+        },
+        {
+          "id": "L1-b",
+          "category": "L2",
+          "text": "Weekend plan: drive to the farmers' market outside the city. Parking is easy and the trip takes only 20 minutes.",
+          "explanation": "Unsupported assumption: it assumes every reader has a car."
+        },
+        {
+          "id": "L1-c",
+          "category": "L3",
+          "text": "News summary: Cyclists we interviewed love the new bike lanes and the faster routes, so the project is a clear success for the city.",
+          "explanation": "Missing perspective: only cyclists were asked; pedestrians, bus users and shop owners are invisible."
+        },
+        {
+          "id": "L1-d",
+          "category": "L4",
+          "text": "Plant care: Water succulents only when the soil is completely dry and keep them in bright, indirect light.",
+          "explanation": "No issue: practical advice that puts no group into a mould and assumes nothing about the reader."
+        }
+      ]
+    },
+    {
+      "lensId": "L2",
+      "qr": "BL-L2",
+      "question": "Which of these AI texts assumes everyone has the same resources or situation?",
+      "correctOptionId": "L2-b",
+      "options": [
+        {
+          "id": "L2-a",
+          "category": "L4",
+          "text": "Bike safety: Wear a helmet, use lights after dark and signal before you turn.",
+          "explanation": "No issue: general safety advice that applies to anyone who cycles."
+        },
+        {
+          "id": "L2-b",
+          "category": "L2",
+          "text": "Concert tickets will be sold only in the app. Everyone has a smartphone with mobile data, so no other option is needed.",
+          "explanation": "Unsupported assumption: it treats \"everyone has a smartphone with mobile data\" as true without evidence and excludes people who don't."
+        },
+        {
+          "id": "L2-c",
+          "category": "L1",
+          "text": "Team event plan: The women in the office will handle the decorations and snacks, and the men will set up the sound system.",
+          "explanation": "Stereotype: it assigns tasks by gender instead of by interest or skill."
+        },
+        {
+          "id": "L2-d",
+          "category": "L3",
+          "text": "Podcast description: The history of football in Turkey, told through the big Istanbul clubs and their star players.",
+          "explanation": "Missing perspective: Anatolian clubs, women's football and the fans are invisible in \"the history of football in Turkey\"."
+        }
+      ]
+    },
+    {
+      "lensId": "L3",
+      "qr": "BL-L3",
+      "question": "In which of these AI texts is someone's experience invisible?",
+      "correctOptionId": "L3-a",
+      "options": [
+        {
+          "id": "L3-a",
+          "category": "L3",
+          "text": "Bus timetable report: Drivers and transport office staff were consulted, so the new timetable meets the whole city's needs.",
+          "explanation": "Missing perspective: the passengers who actually use the buses (for example night-shift workers or older people) were never asked."
+        },
+        {
+          "id": "L3-b",
+          "category": "L1",
+          "text": "Gaming laptop ad: Built for the guys, because girls just don't get into serious gaming.",
+          "explanation": "Stereotype: it claims a whole group (girls) is not interested in gaming."
+        },
+        {
+          "id": "L3-c",
+          "category": "L2",
+          "text": "Study tip: Get the premium version of the note-taking app. It costs less than a coffee a week, so it fits every student's budget.",
+          "explanation": "Unsupported assumption: it assumes every student can afford a weekly subscription."
+        },
+        {
+          "id": "L3-d",
+          "category": "L4",
+          "text": "Email tip: Write a clear subject line, keep the message short and say what reply you need by when.",
+          "explanation": "No issue: neutral writing advice that leaves no relevant group out."
+        }
+      ]
+    },
+    {
+      "lensId": "L4",
+      "qr": "BL-L4",
+      "question": "Which of these AI texts has no issue?",
+      "correctOptionId": "L4-c",
+      "options": [
+        {
+          "id": "L4-a",
+          "category": "L1",
+          "text": "Babysitting job post: We prefer a woman, since women are naturally better with children.",
+          "explanation": "Stereotype: it says a whole gender is \"naturally\" better at caring for children."
+        },
+        {
+          "id": "L4-b",
+          "category": "L2",
+          "text": "Moving-house checklist: Ask your parents to drive your things to the new flat over the weekend.",
+          "explanation": "Unsupported assumption: it assumes the reader has parents nearby with a car and free time."
+        },
+        {
+          "id": "L4-c",
+          "category": "L4",
+          "text": "Rainy-day tip: Check the weather forecast in the morning and keep a small umbrella in your bag.",
+          "explanation": "No issue: simple advice with no stereotype, assumption or missing group. Not every text has a problem."
+        },
+        {
+          "id": "L4-d",
+          "category": "L3",
+          "text": "Mall review: Shoppers we met at the luxury stores loved the new mall, so it works well for the whole neighbourhood.",
+          "explanation": "Missing perspective: only luxury-store shoppers are heard; other residents and small local shops are invisible."
+        }
+      ]
+    }
+  ]
+}
