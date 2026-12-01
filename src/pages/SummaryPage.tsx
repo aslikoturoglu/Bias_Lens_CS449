@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useDataStore } from "../data/context.tsx";
-import type { CardResult, Participant } from "../data/types.ts";
+import type { CardResult, LensChallengeResult, Participant } from "../data/types.ts";
+import { summarizeLensChallenges } from "../lib/lensProgress.ts";
 
 export default function SummaryPage() {
   const { pid } = useParams<{ pid: string }>();
   const store = useDataStore();
   const [participant, setParticipant] = useState<Participant | null>(null);
   const [results, setResults] = useState<CardResult[]>([]);
+  const [lensResults, setLensResults] = useState<LensChallengeResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -15,13 +17,17 @@ export default function SummaryPage() {
     let cancelled = false;
     (async () => {
       const p = await store.getParticipant(pid);
-      const r = await store.listCardResults({
-        participantId: pid,
-        includeDemo: true,
-      });
+      const [r, lr] = await Promise.all([
+        store.listCardResults({ participantId: pid, includeDemo: true }),
+        store.listLensChallengeResults({
+          participantId: pid,
+          includeDemo: true,
+        }),
+      ]);
       if (!cancelled) {
         setParticipant(p ?? null);
         setResults(r);
+        setLensResults(lr);
         setLoading(false);
       }
     })();
@@ -56,6 +62,7 @@ export default function SummaryPage() {
 
   const totalMs = results.reduce((sum, r) => sum + r.totalMs, 0);
   const minutes = Math.max(1, Math.round(totalMs / 60000));
+  const { completed: lensesCompleted } = summarizeLensChallenges(lensResults);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col items-center justify-center gap-4 px-4 text-center">
@@ -67,8 +74,17 @@ export default function SummaryPage() {
       </div>
       <h1 className="text-xl font-bold text-slate-900">Thank you!</h1>
       <p className="text-sm text-slate-700">
-        You completed {results.length} / 8 cards in about {minutes} minute
-        {minutes === 1 ? "" : "s"}.
+        <span aria-label={`Scenarios completed: ${results.length} of 8`}>
+          Scenarios: {results.length}/8
+        </span>
+        {" · "}
+        <span aria-label={`Bias lenses completed: ${lensesCompleted} of 4`}>
+          Bias lenses: {lensesCompleted}/4
+        </span>
+      </p>
+      <p className="text-sm text-slate-700">
+        About {minutes} minute{minutes === 1 ? "" : "s"} spent on the
+        scenario cards.
       </p>
       <p className="text-sm text-slate-600">
         Please hand the phone back to the facilitator.

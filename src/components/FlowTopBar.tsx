@@ -3,28 +3,43 @@ import Modal from "./Modal.tsx";
 
 export default function FlowTopBar({
   participantId,
-  completed,
+  scenariosCompleted,
+  lensesCompleted,
   onConfirmEnd,
 }: {
   participantId: string;
-  completed: number;
+  scenariosCompleted: number;
+  lensesCompleted: number;
   onConfirmEnd: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-      <span className="text-sm font-semibold text-slate-900">
-        {participantId}
-      </span>
-      <span className="text-sm text-slate-500">{completed} / 8</span>
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className="flex min-h-11 items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+    <div className="sticky top-0 z-10 flex flex-col gap-1 border-b border-slate-200 bg-white px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-semibold text-slate-900">
+          {participantId}
+        </span>
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="flex min-h-11 items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+        >
+          End session
+        </button>
+      </div>
+
+      <div
+        className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-slate-500"
+        aria-label="Progress"
       >
-        End session
-      </button>
+        <span aria-label={`Scenarios completed: ${scenariosCompleted} of 8`}>
+          Scenarios: {scenariosCompleted}/8
+        </span>
+        <span aria-label={`Bias lenses completed: ${lensesCompleted} of 4`}>
+          Bias lenses: {lensesCompleted}/4
+        </span>
+      </div>
 
       <Modal
         open={confirming}

@@ -1,13 +1,15 @@
 export default function DoneStep({
-  completed,
+  scenariosCompleted,
+  lensesCompleted,
   onNextCard,
   onFinishSession,
 }: {
-  completed: number;
+  scenariosCompleted: number;
+  lensesCompleted: number;
   onNextCard: () => void;
   onFinishSession: () => void;
 }) {
-  const allDone = completed >= 8;
+  const allDone = scenariosCompleted >= 8 && lensesCompleted >= 4;
 
   return (
     <div className="flex flex-col items-center gap-4 text-center">
@@ -23,10 +25,20 @@ export default function DoneStep({
       <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-200">
         <div
           className="h-full bg-slate-900 motion-safe:transition-all motion-safe:duration-300"
-          style={{ width: `${Math.min((completed / 8) * 100, 100)}%` }}
+          style={{
+            width: `${Math.min((scenariosCompleted / 8) * 100, 100)}%`,
+          }}
         />
       </div>
-      <p className="text-sm text-slate-500">{Math.min(completed, 8)} / 8</p>
+      <p className="text-sm text-slate-500">
+        <span aria-label={`Scenarios completed: ${scenariosCompleted} of 8`}>
+          Scenarios: {Math.min(scenariosCompleted, 8)}/8
+        </span>
+        {" · "}
+        <span aria-label={`Bias lenses completed: ${lensesCompleted} of 4`}>
+          Bias lenses: {Math.min(lensesCompleted, 4)}/4
+        </span>
+      </p>
 
       <div className="flex w-full max-w-xs flex-col gap-2">
         <button
