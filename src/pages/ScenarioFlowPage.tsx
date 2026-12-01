@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import FlowTopBar from "../components/FlowTopBar.tsx";
+import ScenarioProgressStrip from "../components/ScenarioProgressStrip.tsx";
 import { getLens, getScenario, lenses } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { EventType, InputMethod, Participant } from "../data/types.ts";
@@ -328,6 +329,8 @@ export default function ScenarioFlowPage() {
           />
         )}
       </main>
+
+      <ScenarioProgressStrip completedIds={completedScenarioIds} />
     </div>
   );
 }
