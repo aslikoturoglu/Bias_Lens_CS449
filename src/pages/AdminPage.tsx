@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import AdminGate from "../components/AdminGate.tsx";
 import { useDataStore } from "../data/context.tsx";
-import type { CardResult, Participant } from "../data/types.ts";
+import type { CardResult, LensChallengeResult, Participant } from "../data/types.ts";
 import { getDeviceId } from "../data/deviceId.ts";
 import { nextParticipantNumber, formatParticipantId } from "../lib/registration.ts";
 import ExportsPanel from "./admin/ExportsPanel.tsx";
@@ -14,17 +14,20 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [cardResults, setCardResults] = useState<CardResult[]>([]);
+  const [lensResults, setLensResults] = useState<LensChallengeResult[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [showNames, setShowNames] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    const [p, r] = await Promise.all([
+    const [p, r, lr] = await Promise.all([
       store.listParticipants(),
       store.listCardResults({ includeDemo: true }),
+      store.listLensChallengeResults({ includeDemo: true }),
     ]);
     setParticipants(p);
     setCardResults(r);
+    setLensResults(lr);
     setLoading(false);
   }, [store]);
 
@@ -103,6 +106,7 @@ function AdminDashboard() {
         <ParticipantsTable
           participants={participants}
           cardResults={cardResults}
+          lensResults={lensResults}
           names={names}
           showNames={showNames}
           onToggleShowNames={() => void handleToggleShowNames()}
