@@ -4,9 +4,11 @@ import type {
   Event,
   ImportResult,
   JsonBackup,
+  LensChallengeResult,
   NewCardResultInput,
   NewContactInput,
   NewEventInput,
+  NewLensChallengeResultInput,
   NewParticipantInput,
   NewQrTrialInput,
   NewSessionInput,
@@ -60,11 +62,19 @@ export interface DataStore {
   listQrTrials(): Promise<QrTrial[]>;
   clearQrTrials(): Promise<void>;
 
+  saveLensChallengeResult(
+    input: NewLensChallengeResultInput,
+  ): Promise<LensChallengeResult>;
+  listLensChallengeResults(
+    filter?: CardResultFilter,
+  ): Promise<LensChallengeResult[]>;
+
   exportParticipantsCsv(includeDemo: boolean): Promise<string>;
   exportCardResultsCsv(includeDemo: boolean): Promise<string>;
   exportEventsCsv(includeDemo: boolean): Promise<string>;
   exportContactsCsv(): Promise<string>;
   exportQrTrialsCsv(): Promise<string>;
+  exportLensResultsCsv(includeDemo: boolean): Promise<string>;
   exportJsonBackup(): Promise<JsonBackup>;
   importJsonBackup(backup: JsonBackup): Promise<ImportResult>;
 

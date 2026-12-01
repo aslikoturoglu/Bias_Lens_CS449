@@ -7,9 +7,11 @@ import type {
   Event,
   ImportResult,
   JsonBackup,
+  LensChallengeResult,
   NewCardResultInput,
   NewContactInput,
   NewEventInput,
+  NewLensChallengeResultInput,
   NewParticipantInput,
   NewQrTrialInput,
   NewSessionInput,
@@ -18,6 +20,15 @@ import type {
   Session,
 } from "./types.ts";
 
+const V1_STORES = {
+  participants: "id, condition, isDemo, status",
+  contacts: "participantId",
+  sessions: "id, participantId",
+  cardResults: "id, participantId, sessionId, scenarioId",
+  events: "id, participantId, sessionId, type",
+  qrTrials: "id",
+};
+
 class BiasLensDB extends Dexie {
   participants!: EntityTable<Participant, "id">;
   contacts!: EntityTable<Contact, "participantId">;
@@ -25,16 +36,16 @@ class BiasLensDB extends Dexie {
   cardResults!: EntityTable<CardResult, "id">;
   events!: EntityTable<Event, "id">;
   qrTrials!: EntityTable<QrTrial, "id">;
+  lensChallengeResults!: EntityTable<LensChallengeResult, "id">;
 
   constructor(name: string) {
     super(name);
-    this.version(1).stores({
-      participants: "id, condition, isDemo, status",
-      contacts: "participantId",
-      sessions: "id, participantId",
-      cardResults: "id, participantId, sessionId, scenarioId",
-      events: "id, participantId, sessionId, type",
-      qrTrials: "id",
+    // v1 is kept as-is so Dexie can upgrade existing databases in place —
+    // v2 only adds a new store, so every v1 table's data is preserved.
+    this.version(1).stores(V1_STORES);
+    this.version(2).stores({
+      ...V1_STORES,
+      lensChallengeResults: "id, participantId, sessionId, lensId",
     });
   }
 }
@@ -87,13 +98,24 @@ export class LocalDataStore implements DataStore {
   async deleteParticipant(id: string): Promise<void> {
     await this.db.transaction(
       "rw",
-      ["participants", "contacts", "sessions", "cardResults", "events"],
+      [
+        "participants",
+        "contacts",
+        "sessions",
+        "cardResults",
+        "events",
+        "lensChallengeResults",
+      ],
       async () => {
         await this.db.participants.delete(id);
         await this.db.contacts.delete(id);
         await this.db.sessions.where("participantId").equals(id).delete();
         await this.db.cardResults.where("participantId").equals(id).delete();
         await this.db.events.where("participantId").equals(id).delete();
+        await this.db.lensChallengeResults
+          .where("participantId")
+          .equals(id)
+          .delete();
       },
     );
   }
@@ -204,6 +226,31 @@ export class LocalDataStore implements DataStore {
 
   async clearQrTrials(): Promise<void> {
     await this.db.qrTrials.clear();
+  }
+
+  async saveLensChallengeResult(
+    input: NewLensChallengeResultInput,
+  ): Promise<LensChallengeResult> {
+    const result: LensChallengeResult = withBaseFieldsCreated({
+      ...input,
+      id: crypto.randomUUID(),
+      completedAt: nowIso(),
+    });
+    await this.db.lensChallengeResults.add(result);
+    return result;
+  }
+
+  async listLensChallengeResults(
+    filter: CardResultFilter = {},
+  ): Promise<LensChallengeResult[]> {
+    let results = await this.db.lensChallengeResults.toArray();
+    if (filter.participantId) {
+      results = results.filter((r) => r.participantId === filter.participantId);
+    }
+    if (!filter.includeDemo) {
+      results = await this.excludeDemoParticipants(results, (r) => r.participantId);
+    }
+    return results;
   }
 
   async exportParticipantsCsv(includeDemo: boolean): Promise<string> {
@@ -335,16 +382,60 @@ export class LocalDataStore implements DataStore {
     );
   }
 
+  async exportLensResultsCsv(includeDemo: boolean): Promise<string> {
+    const results = await this.filterDemo(
+      await this.db.lensChallengeResults.toArray(),
+      includeDemo,
+      (r) => r.participantId,
+    );
+    return toCsv(
+      [
+        "participantId",
+        "sessionId",
+        "lensId",
+        "optionOrder",
+        "chosenOptionId",
+        "chosenCategory",
+        "correct",
+        "timeToAnswerMs",
+        "inputMethod",
+        "isRepeat",
+        "completedAt",
+      ],
+      results.map((r) => [
+        r.participantId,
+        r.sessionId,
+        r.lensId,
+        r.optionOrder.join(";"),
+        r.chosenOptionId,
+        r.chosenCategory,
+        r.correct,
+        r.timeToAnswerMs,
+        r.inputMethod,
+        r.isRepeat,
+        r.completedAt,
+      ]),
+    );
+  }
+
   async exportJsonBackup(): Promise<JsonBackup> {
-    const [participants, contacts, sessions, cardResults, events, qrTrials] =
-      await Promise.all([
-        this.db.participants.toArray(),
-        this.db.contacts.toArray(),
-        this.db.sessions.toArray(),
-        this.db.cardResults.toArray(),
-        this.db.events.toArray(),
-        this.db.qrTrials.toArray(),
-      ]);
+    const [
+      participants,
+      contacts,
+      sessions,
+      cardResults,
+      events,
+      qrTrials,
+      lensChallengeResults,
+    ] = await Promise.all([
+      this.db.participants.toArray(),
+      this.db.contacts.toArray(),
+      this.db.sessions.toArray(),
+      this.db.cardResults.toArray(),
+      this.db.events.toArray(),
+      this.db.qrTrials.toArray(),
+      this.db.lensChallengeResults.toArray(),
+    ]);
     return {
       exportedAt: nowIso(),
       schemaVersion: 1,
@@ -354,6 +445,7 @@ export class LocalDataStore implements DataStore {
       cardResults,
       events,
       qrTrials,
+      lensChallengeResults,
     };
   }
 
@@ -386,6 +478,7 @@ export class LocalDataStore implements DataStore {
         "cardResults",
         "events",
         "qrTrials",
+        "lensChallengeResults",
       ],
       async () => {
         await mergeTable<Participant>(this.db.participants, backup.participants, (p) => p.id);
@@ -394,6 +487,12 @@ export class LocalDataStore implements DataStore {
         await mergeTable<CardResult>(this.db.cardResults, backup.cardResults, (r) => r.id);
         await mergeTable<Event>(this.db.events, backup.events, (e) => e.id);
         await mergeTable<QrTrial>(this.db.qrTrials, backup.qrTrials, (t) => t.id);
+        // Older backups (exported before this feature) have no lensChallengeResults.
+        await mergeTable<LensChallengeResult>(
+          this.db.lensChallengeResults,
+          backup.lensChallengeResults ?? [],
+          (r) => r.id,
+        );
       },
     );
 
@@ -410,6 +509,7 @@ export class LocalDataStore implements DataStore {
         "cardResults",
         "events",
         "qrTrials",
+        "lensChallengeResults",
       ],
       async () => {
         await this.db.participants.clear();
@@ -418,6 +518,7 @@ export class LocalDataStore implements DataStore {
         await this.db.cardResults.clear();
         await this.db.events.clear();
         await this.db.qrTrials.clear();
+        await this.db.lensChallengeResults.clear();
       },
     );
   }

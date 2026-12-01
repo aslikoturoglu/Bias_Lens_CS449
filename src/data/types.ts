@@ -88,6 +88,26 @@ export type NewCardResultInput = Omit<
   keyof BaseRecord | "id" | "completedAt"
 >;
 
+export interface LensChallengeResult extends BaseRecord {
+  id: string;
+  participantId: string;
+  sessionId: string;
+  lensId: string;
+  optionOrder: string[];
+  chosenOptionId: string;
+  chosenCategory: string;
+  correct: boolean;
+  timeToAnswerMs: number;
+  inputMethod: InputMethod;
+  completedAt: string;
+  isRepeat: boolean;
+}
+
+export type NewLensChallengeResultInput = Omit<
+  LensChallengeResult,
+  keyof BaseRecord | "id" | "completedAt"
+>;
+
 export type EventType =
   | "session_start"
   | "scenario_scanned"
@@ -99,7 +119,10 @@ export type EventType =
   | "card_completed"
   | "camera_error"
   | "manual_entry_used"
-  | "session_end";
+  | "session_end"
+  | "lens_challenge_started"
+  | "lens_challenge_answered"
+  | "lens_challenge_completed";
 
 export interface Event extends BaseRecord {
   id: string;
@@ -137,6 +160,7 @@ export interface JsonBackup {
   cardResults: CardResult[];
   events: Event[];
   qrTrials: QrTrial[];
+  lensChallengeResults: LensChallengeResult[];
 }
 
 export interface ImportResult {
