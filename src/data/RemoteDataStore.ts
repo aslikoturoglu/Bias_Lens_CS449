@@ -66,6 +66,12 @@ export class RemoteDataStore implements DataStore {
   clearQrTrials: DataStore["clearQrTrials"] = () => {
     throw new Error(NOT_CONFIGURED);
   };
+  saveLensChallengeResult: DataStore["saveLensChallengeResult"] = () => {
+    throw new Error(NOT_CONFIGURED);
+  };
+  listLensChallengeResults: DataStore["listLensChallengeResults"] = () => {
+    throw new Error(NOT_CONFIGURED);
+  };
   exportParticipantsCsv: DataStore["exportParticipantsCsv"] = () => {
     throw new Error(NOT_CONFIGURED);
   };
@@ -79,6 +85,9 @@ export class RemoteDataStore implements DataStore {
     throw new Error(NOT_CONFIGURED);
   };
   exportQrTrialsCsv: DataStore["exportQrTrialsCsv"] = () => {
+    throw new Error(NOT_CONFIGURED);
+  };
+  exportLensResultsCsv: DataStore["exportLensResultsCsv"] = () => {
     throw new Error(NOT_CONFIGURED);
   };
   exportJsonBackup: DataStore["exportJsonBackup"] = () => {

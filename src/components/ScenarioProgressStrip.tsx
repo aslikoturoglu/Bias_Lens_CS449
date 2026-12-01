@@ -1,13 +1,13 @@
 import { scenarios } from "../content/scenarios.ts";
 
-/** Persistent bottom strip showing which of the 8 scenario cards are done. */
+/** Row showing which of the 8 scenario cards are done. */
 export default function ScenarioProgressStrip({
   completedIds,
 }: {
   completedIds: string[];
 }) {
   return (
-    <div className="sticky bottom-0 z-10 flex justify-center gap-1.5 border-t border-slate-200 bg-white px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className="flex justify-center gap-1.5">
       {scenarios.map((s) => {
         const done = completedIds.includes(s.id);
         return (

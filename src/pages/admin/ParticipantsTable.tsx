@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Modal from "../../components/Modal.tsx";
-import type { CardResult, Participant } from "../../data/types.ts";
+import type { CardResult, LensChallengeResult, Participant } from "../../data/types.ts";
+import { summarizeLensChallenges } from "../../lib/lensProgress.ts";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString();
@@ -9,6 +10,7 @@ function formatDate(iso: string): string {
 export default function ParticipantsTable({
   participants,
   cardResults,
+  lensResults,
   names,
   showNames,
   onToggleShowNames,
@@ -17,6 +19,7 @@ export default function ParticipantsTable({
 }: {
   participants: Participant[];
   cardResults: CardResult[];
+  lensResults: LensChallengeResult[];
   names: Map<string, string>;
   showNames: boolean;
   onToggleShowNames: () => void;
@@ -47,7 +50,7 @@ export default function ParticipantsTable({
       </div>
 
       <div className="overflow-x-auto rounded-md border border-slate-200">
-        <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[840px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <th className="px-3 py-2">ID</th>
@@ -57,6 +60,7 @@ export default function ParticipantsTable({
               <th className="px-3 py-2">Created</th>
               <th className="px-3 py-2">Completed</th>
               <th className="px-3 py-2">Accuracy</th>
+              <th className="px-3 py-2">Lens challenges</th>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">Actions</th>
             </tr>
@@ -71,6 +75,9 @@ export default function ParticipantsTable({
                 results.length > 0
                   ? `${Math.round((correct / results.length) * 100)}%`
                   : "—";
+              const lensSummary = summarizeLensChallenges(
+                lensResults.filter((r) => r.participantId === p.id),
+              );
               return (
                 <tr key={p.id} className="border-b border-slate-100">
                   <td className="px-3 py-2 font-medium text-slate-900">
@@ -95,6 +102,10 @@ export default function ParticipantsTable({
                     {results.length} / 8
                   </td>
                   <td className="px-3 py-2 text-slate-700">{accuracy}</td>
+                  <td className="px-3 py-2 text-slate-700">
+                    {lensSummary.completed}/4 completed, {lensSummary.correct}
+                    /4 correct
+                  </td>
                   <td className="px-3 py-2 text-slate-700">{p.status}</td>
                   <td className="px-3 py-2">
                     <div className="flex gap-2">
@@ -120,7 +131,7 @@ export default function ParticipantsTable({
             {sorted.length === 0 && (
               <tr>
                 <td
-                  colSpan={showNames ? 9 : 8}
+                  colSpan={showNames ? 10 : 9}
                   className="px-3 py-6 text-center text-sm text-slate-500"
                 >
                   No participants on this device yet.
@@ -138,8 +149,8 @@ export default function ParticipantsTable({
       >
         <p className="text-sm text-slate-700">
           This permanently deletes participant {pendingDelete?.id}, including
-          their contact, sessions, card results and events. This cannot be
-          undone.
+          their contact, sessions, card results, lens challenge results and
+          events. This cannot be undone.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button

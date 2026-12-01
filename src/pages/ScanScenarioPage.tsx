@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import FlowTopBar from "../components/FlowTopBar.tsx";
 import Modal from "../components/Modal.tsx";
-import ScenarioProgressStrip from "../components/ScenarioProgressStrip.tsx";
+import ProgressStrips from "../components/ProgressStrips.tsx";
 import QrScannerView, { type CameraStatus } from "../components/QrScannerView.tsx";
-import { getScenario } from "../content/scenarios.ts";
+import { getScenario, lenses } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
-import type { Participant } from "../data/types.ts";
+import type { InputMethod, Participant } from "../data/types.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
 import { parseCardCode } from "../lib/codes.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
@@ -30,6 +30,7 @@ export default function ScanScenarioPage() {
   const [completedScenarioIds, setCompletedScenarioIds] = useState<string[]>(
     [],
   );
+  const [completedLensIds, setCompletedLensIds] = useState<string[]>([]);
 
   const { session } = useFlowSession(participant?.id, participant?.condition);
 
@@ -42,11 +43,19 @@ export default function ScanScenarioPage() {
       setParticipant(p ?? null);
       setParticipantLoading(false);
       if (p) {
-        const results = await store.listCardResults({
-          participantId: pid,
-          includeDemo: true,
-        });
-        if (!cancelled) setCompletedScenarioIds(results.map((r) => r.scenarioId));
+        const [cardResults, lensResults] = await Promise.all([
+          store.listCardResults({ participantId: pid, includeDemo: true }),
+          store.listLensChallengeResults({
+            participantId: pid,
+            includeDemo: true,
+          }),
+        ]);
+        if (!cancelled) {
+          setCompletedScenarioIds(cardResults.map((r) => r.scenarioId));
+          setCompletedLensIds(
+            lensResults.filter((r) => !r.isRepeat).map((r) => r.lensId),
+          );
+        }
       }
     })();
     return () => {
@@ -57,23 +66,18 @@ export default function ScanScenarioPage() {
   const [manualCode, setManualCode] = useState("");
   const [manualError, setManualError] = useState<string | null>(null);
   const [manualExpanded, setManualExpanded] = useState(false);
-  const [wrongCardMessage, setWrongCardMessage] = useState<string | null>(
-    null,
-  );
   const [confirmRepeat, setConfirmRepeat] = useState<{
     id: string;
-    inputMethod: "qr" | "manual";
+    inputMethod: InputMethod;
+  } | null>(null);
+  const [confirmLensRepeat, setConfirmLensRepeat] = useState<{
+    id: string;
+    inputMethod: InputMethod;
   } | null>(null);
   const [flashKey, setFlashKey] = useState<number | undefined>(undefined);
   const [cameraActive, setCameraActive] = useState(true);
 
   const manualExpandedLoggedRef = useRef(false);
-
-  useEffect(() => {
-    if (!wrongCardMessage) return;
-    const t = setTimeout(() => setWrongCardMessage(null), 3000);
-    return () => clearTimeout(t);
-  }, [wrongCardMessage]);
 
   useEffect(() => {
     if (!manualExpanded || manualExpandedLoggedRef.current || !session || !pid) {
@@ -109,7 +113,7 @@ export default function ScanScenarioPage() {
     }
   }
 
-  function proceedToScenario(scenarioId: string, inputMethod: "qr" | "manual") {
+  function proceedToScenario(scenarioId: string, inputMethod: InputMethod) {
     if (!pid || !session) return;
     vibrate(60);
     playBeep(isSoundMuted());
@@ -133,32 +137,42 @@ export default function ScanScenarioPage() {
     );
   }
 
-  function handleResolvedCode(raw: string, inputMethod: "qr" | "manual") {
+  function proceedToLens(
+    lensId: string,
+    inputMethod: InputMethod,
+    isRepeat: boolean,
+  ) {
+    if (!pid) return;
+    vibrate(60);
+    playBeep(isSoundMuted());
+    setFlashKey(Date.now());
+    setCameraActive(false);
+    window.setTimeout(
+      () =>
+        navigate(`/p/${pid}/lens/${lensId}`, {
+          state: { lensInputMethod: inputMethod, isRepeat },
+        }),
+      250,
+    );
+  }
+
+  function handleResolvedCode(raw: string, inputMethod: InputMethod) {
     const parsed = parseCardCode(raw, "scenario");
 
     if (parsed.kind === "invalid") {
       if (inputMethod === "manual") {
-        setManualError("Enter a valid scenario code, e.g. S01.");
+        setManualError("Enter a valid scenario or lens code, e.g. S01 or L1.");
       }
       return;
     }
 
     if (parsed.kind === "lens") {
-      setWrongCardMessage(
-        "That is a lens card. First scan a scenario card (the card with a prompt on it).",
-      );
-      if (session && pid) {
-        void store.logEvent({
-          participantId: pid,
-          sessionId: session.id,
-          scenarioId: null,
-          type: "wrong_card_type",
-          payload: { scanned: parsed.id, expected: "scenario" },
-          inputMethod,
-          msSinceSessionStart:
-            Date.now() - new Date(session.startedAt).getTime(),
-        });
+      if (inputMethod === "manual") setManualError(null);
+      if (completedLensIds.includes(parsed.id)) {
+        setConfirmLensRepeat({ id: parsed.id, inputMethod });
+        return;
       }
+      proceedToLens(parsed.id, inputMethod, false);
       return;
     }
 
@@ -229,29 +243,24 @@ export default function ScanScenarioPage() {
     <div className="flex min-h-dvh flex-col">
       <FlowTopBar
         participantId={participant.id}
-        completed={Math.min(completedScenarioIds.length, 8)}
+        scenariosCompleted={Math.min(completedScenarioIds.length, 8)}
+        lensesCompleted={Math.min(completedLensIds.length, 4)}
         onConfirmEnd={() => void handleEndSession()}
       />
       <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-4 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <h1 className="text-xl font-bold text-slate-900">
-          Scan the scenario card
+          Scan a scenario card or a lens card
         </h1>
 
-        {wrongCardMessage && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-            {wrongCardMessage}
-          </div>
-        )}
-
         <QrScannerView
-          active={cameraActive && !confirmRepeat}
+          active={cameraActive && !confirmRepeat && !confirmLensRepeat}
           onDecode={(data) => handleResolvedCode(data, "qr")}
           onStatusChange={handleCameraStatus}
-          instructionText="Point the camera at the QR code on a scenario card."
+          instructionText="Scan a scenario card or a lens card."
           flashKey={flashKey}
         />
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {!manualExpanded ? (
             <button
               type="button"
@@ -261,39 +270,67 @@ export default function ScanScenarioPage() {
               Can't scan? Enter the code
             </button>
           ) : (
-            <form onSubmit={handleManualSubmit} className="flex flex-col gap-2">
-              <label
-                htmlFor="manualCode"
-                className="text-sm font-medium text-slate-900"
-              >
-                Scenario code
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="manualCode"
-                  type="text"
-                  value={manualCode}
-                  onChange={(e) => setManualCode(e.target.value)}
-                  placeholder="S01"
-                  className="min-h-11 flex-1 rounded-md border border-slate-300 px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-                  autoComplete="off"
-                />
-                <button
-                  type="submit"
-                  className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            <>
+              <form onSubmit={handleManualSubmit} className="flex flex-col gap-2">
+                <label
+                  htmlFor="manualCode"
+                  className="text-sm font-medium text-slate-900"
                 >
-                  Go
-                </button>
+                  Scenario code
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="manualCode"
+                    type="text"
+                    value={manualCode}
+                    onChange={(e) => setManualCode(e.target.value)}
+                    placeholder="S01"
+                    className="min-h-11 flex-1 rounded-md border border-slate-300 px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                  >
+                    Go
+                  </button>
+                </div>
+                {manualError && (
+                  <p className="text-sm text-red-700">{manualError}</p>
+                )}
+              </form>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-sm font-medium text-slate-900">
+                  Or start a lens challenge
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {lenses.map((lens) => (
+                    <button
+                      key={lens.id}
+                      type="button"
+                      onClick={() => handleResolvedCode(lens.id, "manual")}
+                      style={{
+                        backgroundColor: lens.color,
+                        color: lens.textOnColor ?? "#0B1026",
+                      }}
+                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-semibold"
+                    >
+                      <span aria-hidden="true">{lens.symbol}</span>
+                      {lens.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-              {manualError && (
-                <p className="text-sm text-red-700">{manualError}</p>
-              )}
-            </form>
+            </>
           )}
         </div>
       </main>
 
-      <ScenarioProgressStrip completedIds={completedScenarioIds} />
+      <ProgressStrips
+        completedScenarioIds={completedScenarioIds}
+        completedLensIds={completedLensIds}
+      />
 
       <Modal
         open={confirmRepeat !== null}
@@ -317,6 +354,36 @@ export default function ScanScenarioPage() {
               const pending = confirmRepeat;
               setConfirmRepeat(null);
               if (pending) proceedToScenario(pending.id, pending.inputMethod);
+            }}
+            className="min-h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            Yes, do it again
+          </button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={confirmLensRepeat !== null}
+        onClose={() => setConfirmLensRepeat(null)}
+        title="Already completed"
+      >
+        <p className="text-sm text-slate-700">
+          You already completed this lens. Do it again?
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setConfirmLensRepeat(null)}
+            className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            No
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const pending = confirmLensRepeat;
+              setConfirmLensRepeat(null);
+              if (pending) proceedToLens(pending.id, pending.inputMethod, true);
             }}
             className="min-h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
           >

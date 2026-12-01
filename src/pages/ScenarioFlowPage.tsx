@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import FlowTopBar from "../components/FlowTopBar.tsx";
-import ScenarioProgressStrip from "../components/ScenarioProgressStrip.tsx";
+import ProgressStrips from "../components/ProgressStrips.tsx";
 import { getLens, getScenario, lenses } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { EventType, InputMethod, Participant } from "../data/types.ts";
@@ -33,6 +33,7 @@ export default function ScenarioFlowPage() {
   const [completedScenarioIds, setCompletedScenarioIds] = useState<string[]>(
     [],
   );
+  const [completedLensIds, setCompletedLensIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!pid) return;
@@ -41,12 +42,18 @@ export default function ScenarioFlowPage() {
       const p = await store.getParticipant(pid);
       if (cancelled) return;
       setParticipant(p ?? null);
-      const results = await store.listCardResults({
-        participantId: pid,
-        includeDemo: true,
-      });
+      const [cardResults, lensResults] = await Promise.all([
+        store.listCardResults({ participantId: pid, includeDemo: true }),
+        store.listLensChallengeResults({
+          participantId: pid,
+          includeDemo: true,
+        }),
+      ]);
       if (!cancelled) {
-        setCompletedScenarioIds(results.map((r) => r.scenarioId));
+        setCompletedScenarioIds(cardResults.map((r) => r.scenarioId));
+        setCompletedLensIds(
+          lensResults.filter((r) => !r.isRepeat).map((r) => r.lensId),
+        );
         setLoading(false);
       }
     })();
@@ -265,7 +272,8 @@ export default function ScenarioFlowPage() {
     <div className="flex min-h-dvh flex-col">
       <FlowTopBar
         participantId={participant.id}
-        completed={Math.min(completedScenarioIds.length, 8)}
+        scenariosCompleted={Math.min(completedScenarioIds.length, 8)}
+        lensesCompleted={Math.min(completedLensIds.length, 4)}
         onConfirmEnd={() => void handleEndSession()}
       />
       <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -323,14 +331,18 @@ export default function ScenarioFlowPage() {
 
         {step === "done" && (
           <DoneStep
-            completed={completedScenarioIds.length}
+            scenariosCompleted={completedScenarioIds.length}
+            lensesCompleted={completedLensIds.length}
             onNextCard={() => navigate(`/p/${pid}/scan`)}
             onFinishSession={() => void handleFinishSession()}
           />
         )}
       </main>
 
-      <ScenarioProgressStrip completedIds={completedScenarioIds} />
+      <ProgressStrips
+        completedScenarioIds={completedScenarioIds}
+        completedLensIds={completedLensIds}
+      />
     </div>
   );
 }

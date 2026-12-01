@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LocalDataStore } from "./LocalDataStore.ts";
 import type { NewParticipantInput } from "./types.ts";
@@ -256,11 +257,124 @@ describe("resetAllData", () => {
       lighting: "dim",
       userAgent: "test-agent",
     });
+    await store.saveLensChallengeResult(makeLensChallengeResultInput("P001", "s1"));
 
     await store.resetAllData();
 
     expect(await store.listParticipants()).toEqual([]);
     expect(await store.listContacts()).toEqual([]);
     expect(await store.listQrTrials()).toEqual([]);
+    expect(await store.listLensChallengeResults({ includeDemo: true })).toEqual(
+      [],
+    );
+  });
+});
+
+function makeLensChallengeResultInput(participantId: string, sessionId: string) {
+  return {
+    participantId,
+    sessionId,
+    lensId: "L1",
+    optionOrder: ["L1-b", "L1-a", "L1-d", "L1-c"],
+    chosenOptionId: "L1-a",
+    chosenCategory: "L1",
+    correct: true,
+    timeToAnswerMs: 4200,
+    inputMethod: "qr" as const,
+    isRepeat: false,
+  };
+}
+
+describe("lens challenge results", () => {
+  it("saves and lists a lens challenge result with base fields filled in", async () => {
+    await store.createParticipant(makeParticipantInput());
+    const session = await store.createSession({
+      participantId: "P001",
+      condition: "cards",
+    });
+    const saved = await store.saveLensChallengeResult(
+      makeLensChallengeResultInput("P001", session.id),
+    );
+    expect(saved.schemaVersion).toBe(1);
+    expect(saved.completedAt).toBeTruthy();
+
+    const results = await store.listLensChallengeResults({
+      participantId: "P001",
+    });
+    expect(results).toHaveLength(1);
+    expect(results[0].lensId).toBe("L1");
+  });
+
+  it("excludes demo participants by default", async () => {
+    await store.createParticipant(makeParticipantInput({ id: "P001", isDemo: false }));
+    await store.createParticipant(makeParticipantInput({ id: "P002", isDemo: true }));
+    await store.saveLensChallengeResult(makeLensChallengeResultInput("P001", "s1"));
+    await store.saveLensChallengeResult(makeLensChallengeResultInput("P002", "s2"));
+
+    const results = await store.listLensChallengeResults();
+    expect(results.map((r) => r.participantId)).toEqual(["P001"]);
+
+    const withDemo = await store.listLensChallengeResults({ includeDemo: true });
+    expect(withDemo).toHaveLength(2);
+  });
+
+  it("deleting a participant also removes their lens challenge results", async () => {
+    await store.createParticipant(makeParticipantInput());
+    await store.saveLensChallengeResult(makeLensChallengeResultInput("P001", "s1"));
+
+    await store.deleteParticipant("P001");
+
+    expect(
+      await store.listLensChallengeResults({ includeDemo: true }),
+    ).toEqual([]);
+  });
+
+  it("exports lens_results.csv without any name column", async () => {
+    await store.createParticipant(makeParticipantInput());
+    await store.upsertContact({ participantId: "P001", fullName: "Jane Doe" });
+    await store.saveLensChallengeResult(makeLensChallengeResultInput("P001", "s1"));
+
+    const csv = await store.exportLensResultsCsv(true);
+    expect(csv).toContain("P001");
+    expect(csv).not.toContain("Jane Doe");
+  });
+});
+
+describe("schema migration v1 -> v2", () => {
+  it("preserves existing v1 data and makes the new lensChallengeResults table usable", async () => {
+    const dbName = `bias-lens-migration-test-${crypto.randomUUID()}`;
+
+    // Simulate a database created before this feature existed (schema v1 only).
+    const v1Db = new Dexie(dbName);
+    v1Db.version(1).stores({
+      participants: "id, condition, isDemo, status",
+      contacts: "participantId",
+      sessions: "id, participantId",
+      cardResults: "id, participantId, sessionId, scenarioId",
+      events: "id, participantId, sessionId, type",
+      qrTrials: "id",
+    });
+    await v1Db.open();
+    await v1Db.table("participants").add({
+      ...makeParticipantInput(),
+      schemaVersion: 1,
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+      syncedAt: null,
+      status: "registered",
+    });
+    v1Db.close();
+
+    const migrated = new LocalDataStore(dbName);
+    const participant = await migrated.getParticipant("P001");
+    expect(participant).toBeTruthy();
+    expect(participant?.condition).toBe("cards");
+
+    await migrated.saveLensChallengeResult(
+      makeLensChallengeResultInput("P001", "s1"),
+    );
+    expect(
+      await migrated.listLensChallengeResults({ participantId: "P001" }),
+    ).toHaveLength(1);
   });
 });

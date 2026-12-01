@@ -32,6 +32,13 @@ export default function ExportsPanel({ onImported }: { onImported: () => void })
     downloadText("events.csv", await store.exportEventsCsv(includeDemo));
   }
 
+  async function handleExportLensResults() {
+    downloadText(
+      "lens_results.csv",
+      await store.exportLensResultsCsv(includeDemo),
+    );
+  }
+
   async function handleExportContacts() {
     downloadText("contacts.csv", await store.exportContactsCsv());
     setContactsConfirmOpen(false);
@@ -99,6 +106,13 @@ export default function ExportsPanel({ onImported }: { onImported: () => void })
           className={BUTTON_CLASS}
         >
           events.csv
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleExportLensResults()}
+          className={BUTTON_CLASS}
+        >
+          lens_results.csv
         </button>
         <button
           type="button"
