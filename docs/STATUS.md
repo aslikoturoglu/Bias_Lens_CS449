@@ -1,0 +1,57 @@
+# Status
+
+Last updated: end of Phase 6 (2026-12-01). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+
+## Implemented
+
+**Phase 1 — Scaffold + deploy pipeline**
+- Vite + React 19 + TypeScript (strict) + Tailwind CSS v4 project, HashRouter.
+- `.github/workflows/deploy.yml` written (lint → typecheck → test → build → deploy to GitHub Pages), not yet triggered — no push has been made.
+- `npm run dev:phone` (HTTPS + `--host`) confirmed working for on-device testing over Wi-Fi.
+- `CLAUDE.md` with the project's stack, data, privacy and Git rules.
+
+**Phase 2 — Data layer**
+- Full data model (`Participant`, `Contact`, `Session`, `CardResult`, `Event`, `QrTrial`) behind a `DataStore` interface.
+- `LocalDataStore` (Dexie/IndexedDB) implementing CRUD, cascading delete, demo-participant filtering, CSV (UTF-8 BOM) and full JSON backup/restore with merge-skip-duplicates.
+- `RemoteDataStore` stub for the future database backend.
+- `DataStoreProvider` React context/hook — components never touch Dexie directly.
+- 20 unit tests, including the explicit guarantee that study exports never contain a participant's name.
+
+**Phase 3 — Registration + consent + home**
+- Home screen: start/continue/facilitator entry points, privacy link, footer.
+- Registration screen: auto-generated participant ID, facilitator-editable, format + uniqueness validated; set order derived from ID parity; condition auto-alternates between participants; full 4-item consent checklist with an in-app "Read the full consent form" dialog using an adapted version of `content/consent_form.md` (the sentence about names was rewritten per §6 — see `content/consent_form_app.md`).
+- Privacy note page, top-level error boundary, 404 page.
+- Placeholder routes existed for the card/sheet/admin flow at this point; replaced in later phases at the same URLs.
+
+**Phase 4 — Scanner component + manual entry**
+- `QrScannerView`: live camera viewfinder, permission/no-camera/in-use/insecure-context handling with automatic fallback to manual entry, torch + camera-switch when supported, stops camera on tab-hidden/unmount, de-dupes repeat decodes within 1.5 s, falls back to `@zxing/browser` (lazy-loaded) if the primary engine fails for a non-permission reason.
+- E2 (scan scenario card) fully implemented: manual code entry with fuzzy normalisation (`bl s1` → `S01`), wrong-card-type detection, success feedback (vibration/beep/green flash).
+
+**Phase 5 — E3–E7 + summary, logging, scoring**
+- Full per-card flow: read AI output + scan/pick a lens (E3), mark sentences (E4, with the "No issue → skip marking" case), request a revision from free text and/or a shuffled strategy list with quality hidden (E5), neutral-wording comparison against the intended diagnosis (E6), completion screen with progress bar and vibration pattern (E7).
+- Scoring (`hits`/`falseAlarms`/`misses`/`lensCorrect`) and full event logging (`session_start`, `lens_selected`, `lens_changed`, `sentence_toggled`, `revision_requested`, `card_completed`, `session_end`, plus `wrong_card_type`/`camera_error`/`manual_entry_used` carried over from Phase 4).
+- Summary screen: cards completed + time spent + thank-you message, deliberately no accuracy shown to the participant.
+
+**Phase 6 — Facilitator area**
+- PIN-gated `#/admin` (default `1313`, `VITE_ADMIN_PIN` to override).
+- Participants table (names hidden by default), per-row Open/Delete.
+- Exports: `participants_study.csv`, `card_results.csv`, `events.csv`, `contacts.csv` (behind a names warning), full JSON backup + import.
+- Demo participant creation, sound on/off + vibration test + "type DELETE" full reset.
+- QR accuracy test page (`#/admin/qr-test`) with per-card pass/fail against the ≥95% / <2 s criterion.
+
+## Under development / planned
+
+- **Phase 7 (SHOULD)** — card print page (`#/admin/cards`), baseline information-sheet screen (`#/p/:pid/sheet`, currently a placeholder), PWA/offline support.
+- **Phase 8** — Playwright responsive suite across 5 viewports, screenshots reviewed and fixed, final full verification pass.
+- **Phase 9** — `README.md`, `docs/ARCHITECTURE.md`, `docs/DOMAIN_PLAN.md`, `docs/DATABASE_PLAN.md`.
+- Nothing has been pushed to GitHub; `main` is untouched. All work so far lives on `dev`, merged from one phase branch per phase.
+
+## Notable decisions (spec was open to interpretation)
+
+- **TypeScript version**: pinned to the latest stable 6.x rather than the new TS 7 (Go-ported) compiler, because `typescript-eslint` doesn't support TS7 yet.
+- **Participant ID reuse**: IDs are generated as one past the highest existing participant number on the device. If a participant is deleted, that number can be reused by a later registration — acceptable since deletion already removes all of that participant's data.
+- **Per-card flow routing**: E3 through E7 are one route (`#/p/:pid/scenario/:sid`) with the sub-step held in component state, rather than a separate URL per sub-step — there's no need to deep-link into, say, the marking step specifically.
+- **Scenario input method on reload**: whether a scenario was scanned via QR or typed manually is passed between E2 and E3–E7 via in-memory router state. If the page is reloaded mid-card, this is lost and defaults to "manual" — a cosmetic gap in one CSV column for an interrupted session, not a functional one.
+- **QR accuracy test, "any card" mode**: trials run with "Any card" selected are excluded from the per-card pass/fail table (there's no specific expected value to compare against) but are still recorded in the raw export.
+- **QR accuracy test, pass/fail timing criterion**: interpreted "decode time < 2 s" as the *mean* decode time per card, not every individual trial or the max — the max is still shown in the table for transparency.
+- **QR scanner fallback scope**: the `@zxing/browser` fallback (used only if the primary `qr-scanner` engine fails for a reason other than a camera/permission error) provides decoding only — no torch or camera-switch controls, since those aren't expected to be exercised on the target demo devices.
