@@ -5,6 +5,7 @@ import AdminPage from "./pages/AdminPage.tsx";
 import AdminQrTestPage from "./pages/AdminQrTestPage.tsx";
 import ParticipantDetailPage from "./pages/admin/ParticipantDetailPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
+import LensChallengePage from "./pages/LensChallengePage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 import PrivacyPage from "./pages/PrivacyPage.tsx";
 import RegisterPage from "./pages/RegisterPage.tsx";
@@ -29,6 +30,7 @@ export default function App() {
               element={<ParticipantDetailPage />}
             />
             <Route path="/p/:pid/scan" element={<ScanScenarioPage />} />
+            <Route path="/p/:pid/lens/:lensId" element={<LensChallengePage />} />
             <Route path="/p/:pid/scenario/:sid" element={<ScenarioFlowPage />} />
             <Route path="/p/:pid/sheet" element={<SheetPlaceholderPage />} />
             <Route path="/p/:pid/summary" element={<SummaryPage />} />
