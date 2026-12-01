@@ -20,9 +20,21 @@ export function useFlowSession(
     (async () => {
       const sessions = await store.listSessionsByParticipant(participantId);
       const open = sessions.find((s) => s.endedAt === null);
-      const active =
-        open ?? (await store.createSession({ participantId, condition }));
-      if (!cancelled) setSession(active);
+      if (open) {
+        if (!cancelled) setSession(open);
+        return;
+      }
+      const created = await store.createSession({ participantId, condition });
+      await store.logEvent({
+        participantId,
+        sessionId: created.id,
+        scenarioId: null,
+        type: "session_start",
+        payload: {},
+        inputMethod: null,
+        msSinceSessionStart: 0,
+      });
+      if (!cancelled) setSession(created);
     })();
     return () => {
       cancelled = true;

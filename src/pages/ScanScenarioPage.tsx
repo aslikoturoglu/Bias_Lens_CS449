@@ -123,7 +123,13 @@ export default function ScanScenarioPage() {
       msSinceSessionStart: Date.now() - new Date(session.startedAt).getTime(),
     });
     setCameraActive(false);
-    window.setTimeout(() => navigate(`/p/${pid}/scenario/${scenarioId}`), 250);
+    window.setTimeout(
+      () =>
+        navigate(`/p/${pid}/scenario/${scenarioId}`, {
+          state: { scenarioInputMethod: inputMethod },
+        }),
+      250,
+    );
   }
 
   function handleResolvedCode(raw: string, inputMethod: "qr" | "manual") {

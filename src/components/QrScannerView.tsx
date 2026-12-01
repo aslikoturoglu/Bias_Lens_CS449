@@ -20,6 +20,8 @@ interface Props {
   /** Change this value to trigger a brief green success flash on the frame. */
   flashKey?: number;
   onStatusChange?: (status: CameraStatus) => void;
+  /** Smaller viewfinder, for screens where the camera isn't the primary input (e.g. lens scanning). */
+  compact?: boolean;
 }
 
 const DECODE_DEDUP_MS = 1500;
@@ -48,18 +50,18 @@ function classifyMediaError(err: unknown): CameraStatus {
   }
 }
 
-function cameraErrorMessage(status: CameraStatus): string {
+function cameraErrorMessage(status: CameraStatus, fallbackHint: string): string {
   switch (status) {
     case "denied":
-      return "Camera permission was denied. Use the code entry below instead.";
+      return `Camera permission was denied. ${fallbackHint}`;
     case "not-found":
-      return "No camera was found on this device. Use the code entry below.";
+      return `No camera was found on this device. ${fallbackHint}`;
     case "in-use":
-      return "The camera is being used by another app or tab. Use the code entry below.";
+      return `The camera is being used by another app or tab. ${fallbackHint}`;
     case "insecure":
-      return "Camera access needs a secure (HTTPS) connection. Use the code entry below.";
+      return `Camera access needs a secure (HTTPS) connection. ${fallbackHint}`;
     default:
-      return "The camera could not be started. Use the code entry below.";
+      return `The camera could not be started. ${fallbackHint}`;
   }
 }
 
@@ -69,6 +71,7 @@ export default function QrScannerView({
   instructionText,
   flashKey,
   onStatusChange,
+  compact,
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerRef = useRef<QrScanner | null>(null);
@@ -231,9 +234,17 @@ export default function QrScannerView({
     status === "insecure" ||
     status === "error";
 
+  const fallbackHint = compact
+    ? "Use the buttons below."
+    : "Use the code entry below.";
+
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-xl bg-slate-900">
+      <div
+        className={`relative mx-auto aspect-square w-full overflow-hidden rounded-xl bg-slate-900 ${
+          compact ? "max-w-[200px]" : "max-w-sm"
+        }`}
+      >
         <video
           ref={videoRef}
           className="h-full w-full object-cover"
@@ -255,7 +266,7 @@ export default function QrScannerView({
         )}
         {isErrorStatus && (
           <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-white">
-            {cameraErrorMessage(status)}
+            {cameraErrorMessage(status, fallbackHint)}
           </div>
         )}
         {status === "active" && !usingFallback && (hasFlash || cameras.length > 1) && (
@@ -287,9 +298,11 @@ export default function QrScannerView({
       {status === "active" && (
         <p className="text-center text-sm text-slate-600">{instructionText}</p>
       )}
-      <p className="text-center text-xs text-slate-400">
-        The camera is only used to read the QR code. No images are stored.
-      </p>
+      {!compact && (
+        <p className="text-center text-xs text-slate-400">
+          The camera is only used to read the QR code. No images are stored.
+        </p>
+      )}
     </div>
   );
 }

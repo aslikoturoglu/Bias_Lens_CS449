@@ -7,8 +7,9 @@ import NotFoundPage from "./pages/NotFoundPage.tsx";
 import PrivacyPage from "./pages/PrivacyPage.tsx";
 import RegisterPage from "./pages/RegisterPage.tsx";
 import ScanScenarioPage from "./pages/ScanScenarioPage.tsx";
-import ScenarioPlaceholderPage from "./pages/ScenarioPlaceholderPage.tsx";
+import ScenarioFlowPage from "./pages/ScenarioFlowPage.tsx";
 import SheetPlaceholderPage from "./pages/SheetPlaceholderPage.tsx";
+import SummaryPage from "./pages/SummaryPage.tsx";
 
 export default function App() {
   return (
@@ -21,11 +22,9 @@ export default function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/admin" element={<AdminPlaceholderPage />} />
             <Route path="/p/:pid/scan" element={<ScanScenarioPage />} />
-            <Route
-              path="/p/:pid/scenario/:sid"
-              element={<ScenarioPlaceholderPage />}
-            />
+            <Route path="/p/:pid/scenario/:sid" element={<ScenarioFlowPage />} />
             <Route path="/p/:pid/sheet" element={<SheetPlaceholderPage />} />
+            <Route path="/p/:pid/summary" element={<SummaryPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </HashRouter>
