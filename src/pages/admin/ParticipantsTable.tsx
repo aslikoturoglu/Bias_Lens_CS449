@@ -103,7 +103,7 @@ export default function ParticipantsTable({
                         onClick={() => onOpen(p)}
                         className="min-h-11 rounded-md border border-slate-300 px-2 text-xs font-semibold text-slate-900"
                       >
-                        Open
+                        Details
                       </button>
                       <button
                         type="button"

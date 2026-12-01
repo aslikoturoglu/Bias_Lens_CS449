@@ -9,12 +9,6 @@ import ExportsPanel from "./admin/ExportsPanel.tsx";
 import ParticipantsTable from "./admin/ParticipantsTable.tsx";
 import SettingsPanel from "./admin/SettingsPanel.tsx";
 
-function resumeHref(participant: Participant): string {
-  return participant.condition === "cards"
-    ? `/p/${participant.id}/scan`
-    : `/p/${participant.id}/sheet`;
-}
-
 function AdminDashboard() {
   const store = useDataStore();
   const navigate = useNavigate();
@@ -112,7 +106,7 @@ function AdminDashboard() {
           names={names}
           showNames={showNames}
           onToggleShowNames={() => void handleToggleShowNames()}
-          onOpen={(p) => navigate(resumeHref(p))}
+          onOpen={(p) => navigate(`/admin/participant/${p.id}`)}
           onDelete={(id) => void handleDelete(id)}
         />
       )}

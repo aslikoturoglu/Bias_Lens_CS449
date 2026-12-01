@@ -3,6 +3,7 @@ import ErrorBoundary from "./components/ErrorBoundary.tsx";
 import { DataStoreProvider } from "./data/context.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
 import AdminQrTestPage from "./pages/AdminQrTestPage.tsx";
+import ParticipantDetailPage from "./pages/admin/ParticipantDetailPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 import PrivacyPage from "./pages/PrivacyPage.tsx";
@@ -23,6 +24,10 @@ export default function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/qr-test" element={<AdminQrTestPage />} />
+            <Route
+              path="/admin/participant/:pid"
+              element={<ParticipantDetailPage />}
+            />
             <Route path="/p/:pid/scan" element={<ScanScenarioPage />} />
             <Route path="/p/:pid/scenario/:sid" element={<ScenarioFlowPage />} />
             <Route path="/p/:pid/sheet" element={<SheetPlaceholderPage />} />

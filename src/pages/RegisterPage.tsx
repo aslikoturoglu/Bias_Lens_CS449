@@ -8,13 +8,18 @@ import type { Condition, Participant } from "../data/types.ts";
 import {
   defaultConditionAfter,
   formatParticipantId,
-  isParticipantIdTaken,
   isValidParticipantIdFormat,
   nextParticipantNumber,
   normalizeParticipantIdInput,
   setOrderForParticipantId,
   validateFullName,
 } from "../lib/registration.ts";
+
+function resumeHref(participant: Participant): string {
+  return participant.condition === "cards"
+    ? `/p/${participant.id}/scan`
+    : `/p/${participant.id}/sheet`;
+}
 
 const CONSENT_ITEMS = [
   { key: "adult", label: "I am 18 or older." },
@@ -51,7 +56,12 @@ export default function RegisterPage() {
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [existingIds, setExistingIds] = useState<string[]>([]);
+  const [existingParticipants, setExistingParticipants] = useState<Participant[]>(
+    [],
+  );
+  const [namesByParticipantId, setNamesByParticipantId] = useState<
+    Map<string, string>
+  >(new Map());
 
   const [fullName, setFullName] = useState("");
   const [participantIdInput, setParticipantIdInput] = useState("");
@@ -69,12 +79,14 @@ export default function RegisterPage() {
 
   useEffect(() => {
     let cancelled = false;
-    store
-      .listParticipants()
-      .then((participants: Participant[]) => {
+    Promise.all([store.listParticipants(), store.listContacts()])
+      .then(([participants, contacts]) => {
         if (cancelled) return;
         const ids = participants.map((p) => p.id);
-        setExistingIds(ids);
+        setExistingParticipants(participants);
+        setNamesByParticipantId(
+          new Map(contacts.map((c) => [c.participantId, c.fullName])),
+        );
         setParticipantIdInput(formatParticipantId(nextParticipantNumber(ids)));
         setCondition(defaultConditionAfter(participants));
         setLoading(false);
@@ -92,17 +104,34 @@ export default function RegisterPage() {
 
   const normalizedId = normalizeParticipantIdInput(participantIdInput);
   const idFormatValid = isValidParticipantIdFormat(normalizedId);
-  const idTaken = idFormatValid && isParticipantIdTaken(normalizedId, existingIds);
+  const existingParticipant = idFormatValid
+    ? existingParticipants.find((p) => p.id === normalizedId)
+    : undefined;
+  const trimmedName = fullName.trim();
+  const existingName = existingParticipant
+    ? namesByParticipantId.get(existingParticipant.id)
+    : undefined;
+  const nameMatchesExisting =
+    !!existingParticipant &&
+    !!existingName &&
+    trimmedName.length > 0 &&
+    existingName.trim().toLowerCase() === trimmedName.toLowerCase();
+  const idTakenByOther = !!existingParticipant && !nameMatchesExisting;
   const setOrder = idFormatValid ? setOrderForParticipantId(normalizedId) : null;
   const nameError = validateFullName(fullName);
   const idError = !idFormatValid
     ? "Use the format P + 3 digits, e.g. P007."
-    : idTaken
-      ? "This participant ID is already used on this device."
+    : idTakenByOther
+      ? "This participant ID is already used by a different name on this device."
       : null;
   const allConsentChecked = CONSENT_ITEMS.every((item) => consent[item.key]);
   const canSubmit =
-    !loading && !submitting && !nameError && !idError && allConsentChecked;
+    !loading &&
+    !submitting &&
+    !nameMatchesExisting &&
+    !nameError &&
+    !idError &&
+    allConsentChecked;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -211,88 +240,112 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-slate-900">Condition</span>
-          <div className="flex gap-3">
-            <label className={conditionOptionClass(condition === "cards")}>
-              <input
-                type="radio"
-                name="condition"
-                value="cards"
-                checked={condition === "cards"}
-                onChange={() => setCondition("cards")}
-                className="sr-only"
-              />
-              Cards (Bias Lens)
-            </label>
-            <label className={conditionOptionClass(condition === "sheet")}>
-              <input
-                type="radio"
-                name="condition"
-                value="sheet"
-                checked={condition === "sheet"}
-                onChange={() => setCondition("sheet")}
-                className="sr-only"
-              />
-              Information sheet
-            </label>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-slate-900">Consent</span>
-          {CONSENT_ITEMS.map((item) => (
-            <div
-              key={item.key}
-              className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-200 p-3"
+        {nameMatchesExisting && existingParticipant ? (
+          <div className="flex flex-col gap-3 rounded-md border border-sky-300 bg-sky-50 p-3">
+            <p className="text-sm text-sky-900">
+              {existingParticipant.id} is already registered with this name.
+              You'll continue their session instead of starting a new one.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(resumeHref(existingParticipant))}
+              className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
             >
-              <div className="flex items-start gap-3">
-                <input
-                  id={`consent-${item.key}`}
-                  type="checkbox"
-                  checked={consent[item.key]}
-                  onChange={(e) =>
-                    setConsent((prev) => ({
-                      ...prev,
-                      [item.key]: e.target.checked,
-                    }))
-                  }
-                  className="mt-0.5 h-5 w-5 shrink-0"
-                />
-                <label
-                  htmlFor={`consent-${item.key}`}
-                  className="text-sm text-slate-700"
-                >
-                  {item.label}
+              Continue {existingParticipant.id}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium text-slate-900">
+                Condition
+              </span>
+              <div className="flex gap-3">
+                <label className={conditionOptionClass(condition === "cards")}>
+                  <input
+                    type="radio"
+                    name="condition"
+                    value="cards"
+                    checked={condition === "cards"}
+                    onChange={() => setCondition("cards")}
+                    className="sr-only"
+                  />
+                  Cards (Bias Lens)
+                </label>
+                <label className={conditionOptionClass(condition === "sheet")}>
+                  <input
+                    type="radio"
+                    name="condition"
+                    value="sheet"
+                    checked={condition === "sheet"}
+                    onChange={() => setCondition("sheet")}
+                    className="sr-only"
+                  />
+                  Information sheet
                 </label>
               </div>
-              {"showReadLink" in item && item.showReadLink && (
-                <button
-                  type="button"
-                  onClick={() => setShowConsentModal(true)}
-                  className="ml-8 min-h-11 w-fit text-left text-sm font-semibold text-sky-700 underline underline-offset-2"
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-slate-900">
+                Consent
+              </span>
+              {CONSENT_ITEMS.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-200 p-3"
                 >
-                  Read the full consent form
-                </button>
+                  <div className="flex items-start gap-3">
+                    <input
+                      id={`consent-${item.key}`}
+                      type="checkbox"
+                      checked={consent[item.key]}
+                      onChange={(e) =>
+                        setConsent((prev) => ({
+                          ...prev,
+                          [item.key]: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 h-5 w-5 shrink-0"
+                    />
+                    <label
+                      htmlFor={`consent-${item.key}`}
+                      className="text-sm text-slate-700"
+                    >
+                      {item.label}
+                    </label>
+                  </div>
+                  {"showReadLink" in item && item.showReadLink && (
+                    <button
+                      type="button"
+                      onClick={() => setShowConsentModal(true)}
+                      className="ml-8 min-h-11 w-fit text-left text-sm font-semibold text-sky-700 underline underline-offset-2"
+                    >
+                      Read the full consent form
+                    </button>
+                  )}
+                </div>
+              ))}
+              {showErrors && !allConsentChecked && (
+                <p className="text-sm text-red-700">
+                  All four consent items must be checked.
+                </p>
               )}
             </div>
-          ))}
-          {showErrors && !allConsentChecked && (
-            <p className="text-sm text-red-700">
-              All four consent items must be checked.
-            </p>
-          )}
-        </div>
 
-        {submitError && <p className="text-sm text-red-700">{submitError}</p>}
+            {submitError && (
+              <p className="text-sm text-red-700">{submitError}</p>
+            )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-        >
-          {submitting ? "Starting…" : "Start"}
-        </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            >
+              {submitting ? "Starting…" : "Start"}
+            </button>
+          </>
+        )}
       </form>
 
       <Modal

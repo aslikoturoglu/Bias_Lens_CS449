@@ -1,6 +1,7 @@
 import type { IScannerControls } from "@zxing/browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QrScanner from "qr-scanner";
+import { drawMirroredFrame } from "../lib/mirrorFrame.ts";
 
 export type CameraStatus =
   | "idle"
@@ -25,6 +26,7 @@ interface Props {
 }
 
 const DECODE_DEDUP_MS = 1500;
+const MIRROR_CHECK_INTERVAL_MS = 500;
 
 function classifyMediaError(err: unknown): CameraStatus {
   const name =
@@ -201,6 +203,44 @@ export default function QrScannerView({
       setCameras([]);
     };
   }, [shouldRun, insecure, handleDecodedText]);
+
+  // Fallback for codes presented mirrored (e.g. reflected in a mirror, or
+  // shown flipped on another screen): periodically also try decoding a
+  // horizontally-flipped copy of the frame. Only runs against the primary
+  // engine — the CSS/display layer is never mirrored, so this never affects
+  // normal (non-mirrored) decoding.
+  useEffect(() => {
+    if (status !== "active" || usingFallback) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    const canvas = document.createElement("canvas");
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const check = () => {
+      if (cancelled) return;
+      const drew = drawMirroredFrame(video, canvas);
+      const attempt = drew
+        ? QrScanner.scanImage(canvas, { returnDetailedScanResult: true })
+            .then((result) => {
+              if (!cancelled) handleDecodedText(result.data);
+            })
+            .catch(() => {
+              // no QR code found in the mirrored frame — expected most of the time
+            })
+        : Promise.resolve();
+      attempt.finally(() => {
+        if (!cancelled) timer = setTimeout(check, MIRROR_CHECK_INTERVAL_MS);
+      });
+    };
+    timer = setTimeout(check, MIRROR_CHECK_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [status, usingFallback, handleDecodedText]);
 
   useEffect(() => {
     if (flashKey === undefined) return;

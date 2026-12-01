@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import FlowTopBar from "../components/FlowTopBar.tsx";
 import Modal from "../components/Modal.tsx";
+import ScenarioProgressStrip from "../components/ScenarioProgressStrip.tsx";
 import QrScannerView, { type CameraStatus } from "../components/QrScannerView.tsx";
 import { getScenario } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
@@ -291,6 +292,8 @@ export default function ScanScenarioPage() {
           )}
         </div>
       </main>
+
+      <ScenarioProgressStrip completedIds={completedScenarioIds} />
 
       <Modal
         open={confirmRepeat !== null}

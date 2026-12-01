@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import AdminGate from "../components/AdminGate.tsx";
@@ -60,11 +61,27 @@ function AdminQrTestDashboard() {
   const [trialActive, setTrialActive] = useState(false);
   const [trials, setTrials] = useState<QrTrial[]>([]);
   const [lastResult, setLastResult] = useState<string | null>(null);
+  const [showOnScreenQr, setShowOnScreenQr] = useState(false);
+  const [mirrored, setMirrored] = useState(false);
+  const [rawQrDataUrl, setRawQrDataUrl] = useState<string | null>(null);
   const trialStartRef = useRef<number | null>(null);
+  const qrDataUrl =
+    showOnScreenQr && selectedCard !== "any" ? rawQrDataUrl : null;
 
   useEffect(() => {
     store.listQrTrials().then(setTrials);
   }, [store]);
+
+  useEffect(() => {
+    if (!showOnScreenQr || selectedCard === "any") return;
+    let cancelled = false;
+    QRCode.toDataURL(selectedCard, { margin: 1, width: 240 }).then((url) => {
+      if (!cancelled) setRawQrDataUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showOnScreenQr, selectedCard]);
 
   function handleStartTrial() {
     trialStartRef.current = Date.now();
@@ -171,6 +188,39 @@ function AdminQrTestDashboard() {
             ))}
           </div>
         </div>
+
+        {selectedCard !== "any" && (
+          <div className="flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={showOnScreenQr}
+                onChange={(e) => setShowOnScreenQr(e.target.checked)}
+                className="h-4 w-4"
+              />
+              Show this card's QR on screen (for testing)
+            </label>
+            {showOnScreenQr && (
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={mirrored}
+                  onChange={(e) => setMirrored(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Mirrored (test flipped decoding)
+              </label>
+            )}
+            {qrDataUrl && (
+              <img
+                src={qrDataUrl}
+                alt={`QR code for ${labelFor(selectedCard)}`}
+                className="mx-auto"
+                style={mirrored ? { transform: "scaleX(-1)" } : undefined}
+              />
+            )}
+          </div>
+        )}
 
         {!trialActive ? (
           <button
