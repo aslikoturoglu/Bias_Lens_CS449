@@ -240,14 +240,14 @@ export default function ScanScenarioPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <FlowTopBar
         participantId={participant.id}
         scenariosCompleted={Math.min(completedScenarioIds.length, 8)}
         lensesCompleted={Math.min(completedLensIds.length, 4)}
         onConfirmEnd={() => void handleEndSession()}
       />
-      <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-4 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <main className="mx-auto flex w-full min-h-0 max-w-[720px] flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <h1 className="text-xl font-bold text-slate-900">
           Scan a scenario card or a lens card
         </h1>

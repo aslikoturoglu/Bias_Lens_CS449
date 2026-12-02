@@ -198,14 +198,14 @@ export default function LensChallengePage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <FlowTopBar
         participantId={participant.id}
         scenariosCompleted={Math.min(completedScenarioIds.length, 8)}
         lensesCompleted={Math.min(completedLensIds.length, 4)}
         onConfirmEnd={() => void handleEndSession()}
       />
-      <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <main className="mx-auto w-full min-h-0 max-w-[720px] flex-1 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {step === "question" && (
           <div className="flex flex-col gap-4">
             <div
