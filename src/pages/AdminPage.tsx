@@ -92,6 +92,12 @@ function AdminDashboard() {
             QR accuracy test
           </Link>
           <Link
+            to="/admin/cards"
+            className="flex min-h-11 items-center rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-900"
+          >
+            Card print page
+          </Link>
+          <Link
             to="/"
             className="flex min-h-11 items-center rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-900"
           >

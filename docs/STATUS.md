@@ -1,6 +1,6 @@
 # Status
 
-Last updated: lens card challenges feature (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: end of Phase 7 (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
@@ -47,9 +47,13 @@ Last updated: lens card challenges feature (2026-12-02). Kept up to date at the 
 - `FlowTopBar` shows two always-visible counters, "Scenarios: x/8" and "Bias lenses: y/4" (aria-labelled, text-based, wraps without overflowing on narrow phones), mirrored by a second progress strip of the 4 lens symbols next to the existing 8-scenario strip. "Finish" requires 8/8 scenarios and 4/4 lenses; a facilitator can still end a session early.
 - Unit tests for scoring, shuffle/order logging, and counters (repeats excluded); a Playwright flow (manual code `L1` → answer → complete) verified at all 5 target viewports with no horizontal overflow.
 
+**Phase 7 — SHOULD items**
+- Baseline information-sheet screen (`#/p/:pid/sheet`): renders `content/info_sheet.md`, a 10-minute countdown clock, and a manual "I'm done reading" finish button; logs `sheet_started`/`sheet_ended` (with `finishedEarly` and elapsed time) and marks the participant `completed` either way; ends with "Please hand the phone back to the facilitator."
+- Card print page (`#/admin/cards`): all 12 QR codes laid out 4-per-A4-page at 90×127 mm with dashed cut lines and print CSS (`@page { size: A4; margin: 10mm }`), matching `reference/cards_print_A4.pdf`'s layout; lens cards are clipped at their printed notch corner (diagonal or round, from `scenarios.json`); a "Show single QR" mode displays one QR large on screen for testing a scan against a laptop screen without a printed card.
+- PWA/offline support: `vite-plugin-pwa` (`autoUpdate`, `generateSW`) precaches the whole build output plus a generated manifest/app icon, so the app keeps working and can be "Added to Home Screen" if classroom Wi-Fi drops mid-session. Verified: a full offline reload after the first visit still loads the app.
+
 ## Under development / planned
 
-- **Phase 7 (SHOULD)** — card print page (`#/admin/cards`), baseline information-sheet screen (`#/p/:pid/sheet`, currently a placeholder), PWA/offline support.
 - **Phase 8** — Playwright responsive suite across 5 viewports, screenshots reviewed and fixed, final full verification pass.
 - **Phase 9** — `README.md`, `docs/ARCHITECTURE.md`, `docs/DOMAIN_PLAN.md`, `docs/DATABASE_PLAN.md`.
 - Nothing has been pushed to GitHub; `main` is untouched. All work so far lives on `dev`, merged from one phase branch per phase.
@@ -63,3 +67,6 @@ Last updated: lens card challenges feature (2026-12-02). Kept up to date at the 
 - **QR accuracy test, "any card" mode**: trials run with "Any card" selected are excluded from the per-card pass/fail table (there's no specific expected value to compare against) but are still recorded in the raw export.
 - **QR accuracy test, pass/fail timing criterion**: interpreted "decode time < 2 s" as the *mean* decode time per card, not every individual trial or the max — the max is still shown in the table for transparency.
 - **QR scanner fallback scope**: the `@zxing/browser` fallback (used only if the primary `qr-scanner` engine fails for a reason other than a camera/permission error) provides decoding only — no torch or camera-switch controls, since those aren't expected to be exercised on the target demo devices.
+- **Card print page, notch corner**: `reference/cards_print_A4.pdf` (the already-printed cards) shows L3/L4 notched at the bottom corners, but `content/scenarios.json` — the declared single source of truth for lens content — gives L3/L4 the same top corners as L1/L2. The print page follows `scenarios.json`, not the PDF; if a reprinted card needs to match the physical deck exactly, check the real cards' corners first.
+- **Card print page, lens-card text colour**: the reference PDF uses white text/symbol on the lens-colour fill. The app's own on-screen lens UI (buttons, Lens Challenge header) must never do this — always the dark `textOnColor` — per the explicit contrast rule in `CLAUDE.md`/`BUILD_PROMPT.md` §4.3. The print page follows that same dark-text rule for consistency rather than matching the PDF's white text.
+- **Card print page, lens question wording**: the reference PDF prints a short self-check question per lens (e.g. "Does this text squeeze a group into a single mould?") that only exists as unstructured prose in `info_sheet.md`, not as a per-lens field in `scenarios.json`. The print page shows `lens.definition` instead, to keep all card text sourced from the one JSON file rather than hard-coding a lens→sentence mapping.
