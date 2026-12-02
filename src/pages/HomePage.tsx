@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useDataStore } from "../data/context.tsx";
-import type { Participant } from "../data/types.ts";
+import type { Participant, Session } from "../data/types.ts";
+import { resumeStatusLabel } from "../lib/homeResume.ts";
 
 function resumeHref(participant: Participant): string {
   return participant.condition === "cards"
@@ -9,20 +10,62 @@ function resumeHref(participant: Participant): string {
     : `/p/${participant.id}/sheet`;
 }
 
+interface ResumableParticipant {
+  participant: Participant;
+  statusLabel: string;
+}
+
 export default function HomePage() {
   const store = useDataStore();
   const [loading, setLoading] = useState(true);
-  const [unfinished, setUnfinished] = useState<Participant[]>([]);
+  const [resumable, setResumable] = useState<ResumableParticipant[]>([]);
 
   useEffect(() => {
-    store.listParticipants().then((participants) => {
-      setUnfinished(
+    let cancelled = false;
+    (async () => {
+      const participants = (await store.listParticipants()).filter(
+        (p) => p.status !== "ended_early",
+      );
+      const cardResults = await store.listCardResults({ includeDemo: true });
+      const cardCountByParticipant = new Map<string, number>();
+      for (const r of cardResults) {
+        cardCountByParticipant.set(
+          r.participantId,
+          (cardCountByParticipant.get(r.participantId) ?? 0) + 1,
+        );
+      }
+
+      const sheetSessionsByParticipant = new Map<string, Session | undefined>();
+      await Promise.all(
         participants
-          .filter((p) => p.status === "registered" || p.status === "in_progress")
-          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
+          .filter((p) => p.condition === "sheet" && p.status !== "completed")
+          .map(async (p) => {
+            const sessions = await store.listSessionsByParticipant(p.id);
+            sheetSessionsByParticipant.set(
+              p.id,
+              sessions.find((s) => s.endedAt === null),
+            );
+          }),
+      );
+
+      if (cancelled) return;
+      setResumable(
+        participants
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+          .map((p) => ({
+            participant: p,
+            statusLabel: resumeStatusLabel(
+              p,
+              cardCountByParticipant.get(p.id) ?? 0,
+              sheetSessionsByParticipant.get(p.id),
+            ),
+          })),
       );
       setLoading(false);
-    });
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [store]);
 
   return (
@@ -48,22 +91,20 @@ export default function HomePage() {
         </h2>
         {loading ? (
           <p className="text-sm text-slate-500">Loading…</p>
-        ) : unfinished.length === 0 ? (
+        ) : resumable.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No unfinished participants on this device.
+            No participants on this device yet.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {unfinished.map((p) => (
+            {resumable.map(({ participant: p, statusLabel }) => (
               <li key={p.id}>
                 <Link
                   to={resumeHref(p)}
-                  className="flex min-h-11 items-center justify-between rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
                 >
                   <span>{p.id}</span>
-                  <span className="text-slate-500">
-                    {p.condition === "cards" ? "Cards" : "Information sheet"}
-                  </span>
+                  <span className="text-slate-500">{statusLabel}</span>
                 </Link>
               </li>
             ))}
