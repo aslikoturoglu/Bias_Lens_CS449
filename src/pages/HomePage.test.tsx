@@ -25,10 +25,10 @@ describe("HomePage", () => {
       isDemo: false,
       deviceId: "device-1",
       consent: {
-        adult: true,
         informed: true,
+        risksData: true,
         voluntary: true,
-        aggregate: true,
+        adult: true,
         at: new Date().toISOString(),
       },
     });
@@ -52,10 +52,10 @@ describe("HomePage", () => {
       deviceId: "device-1",
       status: "completed",
       consent: {
-        adult: true,
         informed: true,
+        risksData: true,
         voluntary: true,
-        aggregate: true,
+        adult: true,
         at: new Date().toISOString(),
       },
     });
@@ -80,10 +80,10 @@ describe("HomePage", () => {
       deviceId: "device-1",
       status: "ended_early",
       consent: {
-        adult: true,
         informed: true,
+        risksData: true,
         voluntary: true,
-        aggregate: true,
+        adult: true,
         at: new Date().toISOString(),
       },
     });

@@ -22,21 +22,26 @@ function resumeHref(participant: Participant): string {
 }
 
 const CONSENT_ITEMS = [
-  { key: "adult", label: "I am 18 or older." },
   {
     key: "informed",
     label:
-      "I have read and understood the information and had the opportunity to ask questions.",
+      "I have read or had explained to me the information above and had the opportunity to ask questions.",
     showReadLink: true,
+  },
+  {
+    key: "risksData",
+    label:
+      "I understand the tasks, foreseeable risks, data collection and intended use of my information.",
   },
   {
     key: "voluntary",
     label:
-      "I understand that participation is voluntary and that I can leave at any time.",
+      "I understand that my participation is voluntary and I may stop without penalty.",
   },
   {
-    key: "aggregate",
-    label: "I agree that my anonymous answers may be reported in aggregate.",
+    key: "adult",
+    label:
+      "I confirm that I am at least 18 years old and voluntarily agree to participate in this study.",
   },
 ] as const;
 
@@ -67,10 +72,10 @@ export default function RegisterPage() {
   const [participantIdInput, setParticipantIdInput] = useState("");
   const [condition, setCondition] = useState<Condition>("cards");
   const [consent, setConsent] = useState<Record<ConsentKey, boolean>>({
-    adult: false,
     informed: false,
+    risksData: false,
     voluntary: false,
-    aggregate: false,
+    adult: false,
   });
   const [showConsentModal, setShowConsentModal] = useState(false);
   const [showErrors, setShowErrors] = useState(false);

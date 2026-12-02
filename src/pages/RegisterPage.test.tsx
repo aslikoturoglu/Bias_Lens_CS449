@@ -39,15 +39,15 @@ describe("RegisterPage", () => {
       target: { value: "Jane Doe" },
     });
     for (const label of [
-      "I am 18 or older.",
-      "I understand that participation is voluntary and that I can leave at any time.",
-      "I agree that my anonymous answers may be reported in aggregate.",
+      "I understand the tasks, foreseeable risks, data collection and intended use of my information.",
+      "I understand that my participation is voluntary and I may stop without penalty.",
+      "I confirm that I am at least 18 years old and voluntarily agree to participate in this study.",
     ]) {
       fireEvent.click(screen.getByLabelText(label, { exact: false }));
     }
     fireEvent.click(
       screen.getByLabelText(
-        /I have read and understood the information/,
+        /I have read or had explained to me the information/,
       ),
     );
 

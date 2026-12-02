@@ -11,10 +11,10 @@ function makeParticipant(overrides: Partial<Participant> = {}): Participant {
     deviceId: "device-1",
     status: "registered",
     consent: {
-      adult: true,
       informed: true,
+      risksData: true,
       voluntary: true,
-      aggregate: true,
+      adult: true,
       at: "2026-01-01T00:00:00.000Z",
     },
     schemaVersion: 1,
