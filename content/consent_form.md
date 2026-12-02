@@ -6,7 +6,7 @@ Who is running this study? Students of Group 13 in the CS 449/549 Human-Computer
 
 What is the purpose? To understand how people evaluate short texts produced by artificial intelligence and to assess the usability of a learning activity we designed. We will explain the detailed purpose of the study at the end of the session.
 
-What will I do? In a session of about 25 minutes you will read and evaluate short texts, take part in a 10-minute activity and fill in a short questionnaire. One week later we will send you a 5-minute online form.
+What will I do? In a session of about 35 minutes you will read and evaluate short texts, take part in a 10-minute activity and fill in a short questionnaire. One week later we will send you an online form that takes about 8 minutes.
 
 Voluntary participation Participation is entirely voluntary. You may skip any question and leave at any time without giving a reason. This has no effect on any course or grade.
 

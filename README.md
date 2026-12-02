@@ -103,6 +103,12 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
    ("Scenarios: 3/8", "Information sheet: 7 min left", etc.) in case a
    session needs to be resumed or re-checked.
 
+## Study materials
+
+The pre-/post-/day-7 test sets, the answer key and scoring, the SUS and NASA-TLX forms
+and the session procedure are in [`docs/study/`](docs/study/README.md). They are given on
+paper or as an online form alongside the app.
+
 ## Exporting data
 
 Facilitator area → **Exports**: `participants_study.csv`,

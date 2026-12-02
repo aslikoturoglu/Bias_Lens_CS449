@@ -1,12 +1,12 @@
 # Status
 
-Last updated: end of Phase 9 (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: 2026-12-03 (study materials added after Phase 9). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
 **Phase 1 — Scaffold + deploy pipeline**
 - Vite + React 19 + TypeScript (strict) + Tailwind CSS v4 project, HashRouter.
-- `.github/workflows/deploy.yml` written (lint → typecheck → test → build → deploy to GitHub Pages), not yet triggered — no push has been made.
+- `.github/workflows/deploy.yml` written (lint → typecheck → test → build → deploy to GitHub Pages); it runs on every push to `main`. GitHub Pages must be enabled once in the repository settings (Source: GitHub Actions).
 - `npm run dev:phone` (HTTPS + `--host`) confirmed working for on-device testing over Wi-Fi.
 - `CLAUDE.md` with the project's stack, data, privacy and Git rules.
 
@@ -67,10 +67,18 @@ Last updated: end of Phase 9 (2026-12-02). Kept up to date at the end of every p
 - `docs/DOMAIN_PLAN.md`: steps for a custom domain later (DNS, `public/CNAME`, enforce HTTPS, `VITE_BASE_PATH` → `/`) — explicitly not to be actioned without being asked.
 - `docs/DATABASE_PLAN.md`: proposed Postgres schema mirroring the current data model, Supabase over Firebase (row-level security fits the `contacts`-separation rule naturally), how `RemoteDataStore` plugs into the existing `DataStore` interface, an offline queue/sync design built on the already-reserved `syncedAt` field, reusing the existing JSON-backup format for migration, and a facilitator-auth plan that keeps today's PIN gate for fully-offline use.
 
+**Study materials** (after Phase 9)
+- `docs/study/`: the paper/online-form parts of the study that the app does not cover — parallel test sets A, B and C (8 texts each: 2 × L1, 2 × L2, 1 × L3, 3 clean), the facilitator answer key with d′ (log-linear correction) and revision-quality rubric scoring, the counterbalancing table, the participant information form, SUS and raw NASA-TLX, the session procedure and the analysis plan.
+- Consent texts (`content/consent_form.md`, `content/consent_form_app.md`) now state the real durations of the protocol: about 35 minutes for the session and about 8 minutes for the day-7 form.
+
 ## Under development / planned
 
+- Test sets in `docs/study/` must be reviewed by two team members before the pilot (provenance line in `ANSWER_KEY.md`).
+- Pilot with 2–3 people outside the team, then the main study (n = 24).
+
 - All MUST and SHOULD items from `BUILD_PROMPT.md` are implemented; nothing is currently planned beyond the future-backend work described in `docs/DATABASE_PLAN.md` and `docs/DOMAIN_PLAN.md`, which is intentionally not scheduled.
-- Nothing has been pushed to GitHub; `main` is untouched. All work so far lives on `dev`, merged from one phase branch per phase.
+- `dev` is pushed to GitHub. `main` is updated from `dev` by a fast-forward merge when the team decides to deploy; every push to `main` triggers the Pages deploy.
+- Before the first deploy, set the repository secret `VITE_ADMIN_PIN` so the deployed facilitator area does not use the default PIN.
 
 ## Notable decisions (spec was open to interpretation)
 
