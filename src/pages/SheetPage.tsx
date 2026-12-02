@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import InfoSheetViewer from "../components/InfoSheetViewer.tsx";
 import { useDataStore } from "../data/context.tsx";
 import type { Participant } from "../data/types.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
 import { formatClock } from "../lib/formatClock.ts";
-
-const READING_SECONDS = 10 * 60;
+import { SHEET_READING_SECONDS } from "../lib/sheetProgress.ts";
 
 export default function SheetPage() {
   const { pid } = useParams<{ pid: string }>();
@@ -15,7 +14,7 @@ export default function SheetPage() {
   const [participant, setParticipant] = useState<Participant | null>(null);
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<"reading" | "done">("reading");
-  const [remainingSeconds, setRemainingSeconds] = useState(READING_SECONDS);
+  const [remainingSeconds, setRemainingSeconds] = useState(SHEET_READING_SECONDS);
 
   useEffect(() => {
     if (!pid) return;
@@ -127,6 +126,12 @@ export default function SheetPage() {
         <p className="text-lg font-semibold text-slate-900">
           Please hand the phone back to the facilitator.
         </p>
+        <Link
+          to="/"
+          className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+        >
+          Home
+        </Link>
       </main>
     );
   }
