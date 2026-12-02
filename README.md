@@ -1,8 +1,128 @@
-# Bias_Lens_CS449
+# Bias Lens
 
-## Facilitator steps
+CS 449/549 (HCI, Sabancı University) group project, Group 13 — "Bias
+Challenge Interface for Generative AI". A phone web app used with physical
+printed QR cards: a participant scans a scenario card, reads the
+AI-generated text, scans a lens card to diagnose it (stereotype /
+unsupported assumption / missing perspective / no issue), marks the
+problem sentences, requests a revision, and compares their diagnosis to
+the intended one. This "Bias Lens" cards condition is compared against a
+baseline condition where the participant just reads an information sheet.
+Everything is stored locally on the participant's device for now — see
+`docs/DATABASE_PLAN.md` for the planned shared backend.
 
-- Hand the participant the scenario cards (S01–S08) and the four lens cards (L1–L4). Lens cards stay on the table for the whole session — they are reused for diagnosing each scenario card, so they must never be put in the Done box.
-- Participants may scan a lens card on its own, any time, for a short lens challenge (a question with 4 options testing whether they recognise that lens' bias type). This is separate from using a lens card to diagnose a scenario card.
-- During a scenario card, scanning a lens card is still the diagnosis step for that scenario, as before.
-- The top bar shows two counters, "Scenarios: x/8" and "Bias lenses: y/4". "Finish" becomes available once both reach their target, but you can end a session early at any time from "End session".
+Full product spec: `BUILD_PROMPT.md`. Current progress: `docs/STATUS.md`.
+Project and Git rules: `CLAUDE.md`.
+
+## Running it locally
+
+```
+npm install
+npm run dev
+```
+
+Opens at `http://localhost:5173/`. The camera needs a secure context
+(HTTPS), so plain `npm run dev` is enough for everything except actually
+scanning a QR code with a camera — use manual code entry for that on
+desktop, or the phone setup below.
+
+### Testing on a phone (same Wi-Fi)
+
+```
+npm run dev:phone
+```
+
+This runs Vite with `--host` and a local HTTPS certificate and prints a
+URL like `https://<your-mac's-ip>:5173/`. Open that on a phone connected
+to the **same Wi-Fi network** and accept the one-time certificate
+warning (it's a self-signed cert for local testing only). To find your
+Mac's IP: **System Settings → Wi-Fi → Details → IP Address**, or run
+`ipconfig getifaddr en0` in Terminal.
+
+Note: some networks (e.g. university eduroam/guest Wi-Fi) isolate
+devices from each other and will block this even though both devices
+show the same Wi-Fi name — use a phone hotspot or a home network if that
+happens.
+
+### Other scripts
+
+`npm run build` (also used by CI), `npm run preview` (serve the
+production build locally), `npm run lint`, `npm run typecheck`,
+`npm test` (Vitest unit/component tests), `npm run test:e2e` (Playwright,
+starts its own dev server). Always run
+`npm run lint && npm run typecheck && npm test && npm run build` before
+committing.
+
+## Deploying
+
+`.github/workflows/deploy.yml` builds and deploys to GitHub Pages on
+every push to `main` (lint → typecheck → test → build → deploy). Per
+this project's Git rules, nothing has been pushed yet — `main` stays
+untouched until explicitly told to push. Once it's time to go live:
+
+1. Push `main` to GitHub (only when told to).
+2. In the repo: **Settings → Pages → Source: GitHub Actions**.
+3. The site will be served at `https://<github-username>.github.io/Bias_Lens_CS449/`
+   (must be HTTPS for camera access — GitHub Pages gives you that for free).
+4. Optional: set a repository secret `VITE_ADMIN_PIN` (**Settings → Secrets
+   and variables → Actions**) to use a facilitator PIN other than the
+   default `1313` on the deployed site.
+
+See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
+
+## Running a study session (facilitator checklist)
+
+1. **Prepare the cards.** The physical cards are already printed
+   (`reference/cards_print_A4.pdf`); `#/admin/cards` in the facilitator
+   area can regenerate or reprint them, or show one QR large on screen to
+   test scanning without a printed card.
+2. **Open the facilitator area** (`#/admin`, PIN `1313` by default) once
+   to check the device: demo participant button, sound/vibration test,
+   QR accuracy test page.
+3. **Register the participant**: `#/register` — full name, consent (all
+   four boxes), condition (alternates automatically between participants,
+   can be overridden), participant ID is generated automatically.
+4. **Hand over the phone.**
+   - **Cards condition**: the participant scans (or manually enters) a
+     scenario card, reads the AI text, scans/picks a lens card to
+     diagnose it, marks the problem sentence(s), requests a revision,
+     compares to the intended diagnosis, then puts the card in the
+     **Done box**. Lens cards stay on the table the whole session — they
+     are reused for every scenario card's diagnosis, so they never go in
+     the Done box. A participant can also scan a lens card on its own
+     (not during a scenario card) for a short standalone lens challenge.
+     The top bar always shows two counters, "Scenarios: x/8" and "Bias
+     lenses: y/4"; "Finish session" appears once both reach their target,
+     but a facilitator can end a session early at any time.
+   - **Information sheet condition**: the participant reads the sheet for
+     up to 10 minutes (a countdown is shown) or taps "I'm done reading"
+     to finish early; either way they land on "Please hand the phone back
+     to the facilitator."
+5. **Between participants**, the Home screen's "Continue a participant"
+   list shows every participant on this device with their status
+   ("Scenarios: 3/8", "Information sheet: 7 min left", etc.) in case a
+   session needs to be resumed or re-checked.
+
+## Exporting data
+
+Facilitator area → **Exports**: `participants_study.csv`,
+`card_results.csv`, `lens_results.csv`, `events.csv` (no names in any of
+these), `contacts.csv` (names — shows a warning before download, store it
+separately from the study data), and a full JSON backup (also used to
+import/merge data from another device, skipping duplicates). **Settings**
+has a full reset that requires typing `DELETE`.
+
+## Known limitations
+
+- Data lives only in the browser's IndexedDB on whatever device ran the
+  session — nothing is synced between devices yet (planned in
+  `docs/DATABASE_PLAN.md`).
+- The facilitator PIN is a basic deterrent against accidental access, not
+  real authentication; real auth comes with the future backend.
+- Camera scanning needs HTTPS; use `npm run dev:phone` or the deployed
+  site for phone testing, not plain `npm run dev` over the LAN.
+- If a scenario card's page is reloaded mid-card, whether it was scanned
+  by QR or entered manually is lost for that one CSV column (defaults to
+  "manual") — a cosmetic gap, not a functional one.
+- See `docs/STATUS.md` → "Notable decisions" for the smaller interpretation
+  calls made where the spec was open-ended.
