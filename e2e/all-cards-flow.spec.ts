@@ -84,14 +84,14 @@ test("completing all 8 scenario cards and all 4 lens challenges reaches Finish -
   await expect(page.getByLabel("Participant ID")).toHaveValue("P001");
   await page.getByLabel("Full name").fill("Playwright AllCards");
   for (const label of [
-    "I am 18 or older.",
-    "I understand that participation is voluntary and that I can leave at any time.",
-    "I agree that my anonymous answers may be reported in aggregate.",
+    "I understand the tasks, foreseeable risks, data collection and intended use of my information.",
+    "I understand that my participation is voluntary and I may stop without penalty.",
+    "I confirm that I am at least 18 years old and voluntarily agree to participate in this study.",
   ]) {
     await page.getByLabel(label, { exact: false }).click();
   }
   await page
-    .getByLabel(/I have read and understood the information/)
+    .getByLabel(/I have read or had explained to me the information/)
     .click();
   await page.getByRole("button", { name: "Start" }).click();
 

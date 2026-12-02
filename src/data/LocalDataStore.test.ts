@@ -14,10 +14,10 @@ function makeParticipantInput(
     isDemo: false,
     deviceId: "device-1",
     consent: {
-      adult: true,
       informed: true,
+      risksData: true,
       voluntary: true,
-      aggregate: true,
+      adult: true,
       at: "2026-12-01T00:00:00.000Z",
     },
     ...overrides,

@@ -14,10 +14,10 @@ async function seedParticipant(store: ReturnType<typeof createTestStore>) {
     isDemo: true,
     deviceId: getDeviceId(),
     consent: {
-      adult: true,
       informed: true,
+      risksData: true,
       voluntary: true,
-      aggregate: true,
+      adult: true,
       at: new Date().toISOString(),
     },
   });

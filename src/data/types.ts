@@ -18,10 +18,10 @@ export type InputMethod = "qr" | "manual";
 export type Lighting = "normal" | "dim";
 
 export interface ConsentState {
-  adult: boolean;
   informed: boolean;
+  risksData: boolean;
   voluntary: boolean;
-  aggregate: boolean;
+  adult: boolean;
   at: string;
 }
 
