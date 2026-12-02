@@ -1,6 +1,6 @@
 # Status
 
-Last updated: end of Phase 8 (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: end of Phase 9 (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
@@ -61,9 +61,15 @@ Last updated: end of Phase 8 (2026-12-02). Kept up to date at the end of every p
 - Found and fixed one real bug this way: `ScanScenarioPage`, `ScenarioFlowPage`, `LensChallengePage` and `SheetPage` each pair a sticky top bar and sticky bottom bar with a document-scrolling `<main>`; on tall content (e.g. E6 at 360px) the sticky bottom bar permanently covered the last part of that content with no way to scroll past it. Fixed by making each page exactly viewport height and letting only `<main>` scroll internally.
 - A shared e2e helper (`e2e/helpers.ts`) works around a manual-entry UI race: in a browser with no camera, the "camera failed" auto-expand of the manual-entry form can fire at the same moment a test clicks the manual-entry toggle itself, detaching it mid-click.
 
+**Phase 9 — Documentation**
+- `README.md`: what the project is, how to run it locally and on a phone over the same Wi-Fi, how it deploys, a facilitator step-by-step for running a session, how to export data, and known limitations.
+- `docs/ARCHITECTURE.md`: a Mermaid diagram of the main loop (physical card → camera → QR decode → app state → UI update/vibration → IndexedDB → CSV/JSON export → future database), plus a layer-by-layer breakdown (content-as-data, routing, scanning, the `DataStore` abstraction, export, offline/PWA, the privacy boundary).
+- `docs/DOMAIN_PLAN.md`: steps for a custom domain later (DNS, `public/CNAME`, enforce HTTPS, `VITE_BASE_PATH` → `/`) — explicitly not to be actioned without being asked.
+- `docs/DATABASE_PLAN.md`: proposed Postgres schema mirroring the current data model, Supabase over Firebase (row-level security fits the `contacts`-separation rule naturally), how `RemoteDataStore` plugs into the existing `DataStore` interface, an offline queue/sync design built on the already-reserved `syncedAt` field, reusing the existing JSON-backup format for migration, and a facilitator-auth plan that keeps today's PIN gate for fully-offline use.
+
 ## Under development / planned
 
-- **Phase 9** — `README.md`, `docs/ARCHITECTURE.md`, `docs/DOMAIN_PLAN.md`, `docs/DATABASE_PLAN.md`.
+- All MUST and SHOULD items from `BUILD_PROMPT.md` are implemented; nothing is currently planned beyond the future-backend work described in `docs/DATABASE_PLAN.md` and `docs/DOMAIN_PLAN.md`, which is intentionally not scheduled.
 - Nothing has been pushed to GitHub; `main` is untouched. All work so far lives on `dev`, merged from one phase branch per phase.
 
 ## Notable decisions (spec was open to interpretation)
