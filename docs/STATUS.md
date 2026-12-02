@@ -1,6 +1,6 @@
 # Status
 
-Last updated: end of Phase 7 (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: end of Phase 8 (2026-12-02). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
@@ -52,9 +52,17 @@ Last updated: end of Phase 7 (2026-12-02). Kept up to date at the end of every p
 - Card print page (`#/admin/cards`): all 12 QR codes laid out 4-per-A4-page at 90×127 mm with dashed cut lines and print CSS (`@page { size: A4; margin: 10mm }`), matching `reference/cards_print_A4.pdf`'s layout; lens cards are clipped at their printed notch corner (diagonal or round, from `scenarios.json`); a "Show single QR" mode displays one QR large on screen for testing a scan against a laptop screen without a printed card.
 - PWA/offline support: `vite-plugin-pwa` (`autoUpdate`, `generateSW`) precaches the whole build output plus a generated manifest/app icon, so the app keeps working and can be "Added to Home Screen" if classroom Wi-Fi drops mid-session. Verified: a full offline reload after the first visit still loads the app.
 
+**Home screen resume status** (feature branch, after Phase 7)
+- The sheet's done screen ("Please hand the phone back to the facilitator") now has a Home button — previously a dead end.
+- Home's "Continue a participant" list now also includes `completed` participants (not just `registered`/`in_progress`), excluding only `ended_early`, each with a status label: "Scenarios: x/8" for the cards condition; "Information sheet: done" / "N min left" / "not started" for the sheet condition (minutes left computed from the open session's `startedAt`, no new storage needed).
+
+**Phase 8 — Responsive QA**
+- Playwright suite across all 5 target viewports (360×740, 390×844, 768×1024, 1280×800, 1920×1080): a full single-card flow (register → E2 → E3 lens → E4 mark → E5 revise → E6 compare → E7 done) and, once on desktop, a complete run through all 8 scenario cards plus all 4 lens challenges to Finish → Summary. Every screen asserts `document.documentElement.scrollWidth <= window.innerWidth`; screenshots saved and reviewed under `docs/screenshots/<viewport>/`.
+- Found and fixed one real bug this way: `ScanScenarioPage`, `ScenarioFlowPage`, `LensChallengePage` and `SheetPage` each pair a sticky top bar and sticky bottom bar with a document-scrolling `<main>`; on tall content (e.g. E6 at 360px) the sticky bottom bar permanently covered the last part of that content with no way to scroll past it. Fixed by making each page exactly viewport height and letting only `<main>` scroll internally.
+- A shared e2e helper (`e2e/helpers.ts`) works around a manual-entry UI race: in a browser with no camera, the "camera failed" auto-expand of the manual-entry form can fire at the same moment a test clicks the manual-entry toggle itself, detaching it mid-click.
+
 ## Under development / planned
 
-- **Phase 8** — Playwright responsive suite across 5 viewports, screenshots reviewed and fixed, final full verification pass.
 - **Phase 9** — `README.md`, `docs/ARCHITECTURE.md`, `docs/DOMAIN_PLAN.md`, `docs/DATABASE_PLAN.md`.
 - Nothing has been pushed to GitHub; `main` is untouched. All work so far lives on `dev`, merged from one phase branch per phase.
 

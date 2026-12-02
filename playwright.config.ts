@@ -2,9 +2,14 @@ import { defineConfig, devices } from "@playwright/test";
 
 const BASE_URL = "http://localhost:5174/Bias_Lens_CS449/";
 
-// The viewport-tagged projects below are the start of the full responsive
-// suite from BUILD_PROMPT.md §7/§10 (Phase 8 expands this with the complete
-// participant flow and screenshot review for every screen).
+const RESPONSIVE_SPECS = [
+  /responsive-flow\.spec\.ts/,
+  /full-flow\.spec\.ts/,
+];
+
+// Full responsive suite from BUILD_PROMPT.md §7/§10: the lens-challenge and
+// full-card flows run at all 5 target viewports; all-cards-flow (slow, not
+// viewport-sensitive) and the mirror-decode check each run once.
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -28,27 +33,27 @@ export default defineConfig({
     {
       name: "360x740",
       use: { viewport: { width: 360, height: 740 } },
-      testMatch: /responsive-flow\.spec\.ts/,
+      testMatch: RESPONSIVE_SPECS,
     },
     {
       name: "390x844",
       use: { viewport: { width: 390, height: 844 } },
-      testMatch: /responsive-flow\.spec\.ts/,
+      testMatch: RESPONSIVE_SPECS,
     },
     {
       name: "768x1024",
       use: { viewport: { width: 768, height: 1024 } },
-      testMatch: /responsive-flow\.spec\.ts/,
+      testMatch: RESPONSIVE_SPECS,
     },
     {
       name: "1280x800",
       use: { viewport: { width: 1280, height: 800 } },
-      testMatch: /responsive-flow\.spec\.ts/,
+      testMatch: [...RESPONSIVE_SPECS, /all-cards-flow\.spec\.ts/],
     },
     {
       name: "1920x1080",
       use: { viewport: { width: 1920, height: 1080 } },
-      testMatch: /responsive-flow\.spec\.ts/,
+      testMatch: RESPONSIVE_SPECS,
     },
   ],
 });
