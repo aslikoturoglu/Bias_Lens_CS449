@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useParams } from "react-router";
+import InfoSheetViewer from "../components/InfoSheetViewer.tsx";
+import { useDataStore } from "../data/context.tsx";
+import type { Participant } from "../data/types.ts";
+import { useFlowSession } from "../hooks/useFlowSession.ts";
+import { formatClock } from "../lib/formatClock.ts";
+
+const READING_SECONDS = 10 * 60;
+
+export default function SheetPage() {
+  const { pid } = useParams<{ pid: string }>();
+  const store = useDataStore();
+
+  const [participant, setParticipant] = useState<Participant | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [step, setStep] = useState<"reading" | "done">("reading");
+  const [remainingSeconds, setRemainingSeconds] = useState(READING_SECONDS);
+
+  useEffect(() => {
+    if (!pid) return;
+    let cancelled = false;
+    store.getParticipant(pid).then((p) => {
+      if (!cancelled) {
+        setParticipant(p ?? null);
+        setLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [store, pid]);
+
+  const { session } = useFlowSession(participant?.id, participant?.condition);
+
+  const startRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    startRef.current = Date.now();
+  }, []);
+
+  const startedLoggedRef = useRef(false);
+  useEffect(() => {
+    if (startedLoggedRef.current || !session || !pid) return;
+    startedLoggedRef.current = true;
+    void store.logEvent({
+      participantId: pid,
+      sessionId: session.id,
+      scenarioId: null,
+      type: "sheet_started",
+      payload: {},
+      inputMethod: null,
+      msSinceSessionStart: 0,
+    });
+  }, [session, pid, store]);
+
+  const finishedRef = useRef(false);
+  const finish = useCallback(
+    (finishedEarly: boolean) => {
+      if (finishedRef.current || !pid) return;
+      finishedRef.current = true;
+      setStep("done");
+      const elapsedMs = Date.now() - (startRef.current ?? Date.now());
+      if (session) {
+        void store.logEvent({
+          participantId: pid,
+          sessionId: session.id,
+          scenarioId: null,
+          type: "sheet_ended",
+          payload: { finishedEarly, elapsedMs },
+          inputMethod: null,
+          msSinceSessionStart: elapsedMs,
+        });
+        void store.endSession(session.id, false);
+      }
+      void store.updateParticipant(pid, { status: "completed" });
+    },
+    [pid, session, store],
+  );
+
+  useEffect(() => {
+    if (step !== "reading") return;
+    const interval = window.setInterval(() => {
+      setRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(interval);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [step]);
+
+  useEffect(() => {
+    if (step === "reading" && remainingSeconds === 0) {
+      finish(false);
+    }
+  }, [remainingSeconds, step, finish]);
+
+  if (loading) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-[720px] items-center justify-center px-4">
+        <p className="text-sm text-slate-500">Loading…</p>
+      </main>
+    );
+  }
+
+  if (!participant || !pid) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col items-center justify-center gap-3 px-4 text-center">
+        <p className="text-sm text-slate-700">
+          No participant found with ID "{pid}".
+        </p>
+      </main>
+    );
+  }
+
+  if (step === "done") {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col items-center justify-center gap-4 px-4 text-center">
+        <div
+          aria-hidden="true"
+          className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-4xl text-emerald-600"
+        >
+          ✓
+        </div>
+        <p className="text-lg font-semibold text-slate-900">
+          Please hand the phone back to the facilitator.
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <span className="text-sm font-semibold text-slate-900">
+          {participant.id}
+        </span>
+        <span
+          className="text-sm font-medium text-slate-600"
+          aria-label={`Time remaining: ${formatClock(remainingSeconds)}`}
+        >
+          {formatClock(remainingSeconds)}
+        </span>
+      </div>
+
+      <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <InfoSheetViewer />
+      </main>
+
+      <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          onClick={() => finish(true)}
+          className="mx-auto flex min-h-11 w-full max-w-[720px] items-center justify-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+        >
+          I'm done reading
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -122,7 +122,9 @@ export type EventType =
   | "session_end"
   | "lens_challenge_started"
   | "lens_challenge_answered"
-  | "lens_challenge_completed";
+  | "lens_challenge_completed"
+  | "sheet_started"
+  | "sheet_ended";
 
 export interface Event extends BaseRecord {
   id: string;
