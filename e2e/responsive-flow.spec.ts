@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { openManualEntry } from "./helpers.ts";
 
 const DONE_MESSAGE =
   "Put the lens card back on the table — you will use it again for the scenario cards.";
@@ -37,26 +38,14 @@ test("lens challenge via manual code L1 updates both progress counters, no horiz
   await assertNoHorizontalOverflow("register");
   await page.getByRole("button", { name: "Start" }).click();
 
-  await expect(
-    page.getByText("Scan a scenario card or a lens card"),
-  ).toBeVisible();
-
-  const codeInput = page.getByLabel("Scenario code");
-  const manualToggle = page.getByRole("button", {
-    name: "Can't scan? Enter the code",
-  });
-  await expect(codeInput.or(manualToggle)).toBeVisible({ timeout: 15_000 });
-  if (await manualToggle.isVisible()) {
-    await manualToggle.click();
-  }
-  await expect(codeInput).toBeVisible();
+  await openManualEntry(page);
   await assertNoHorizontalOverflow("scan-manual-entry");
   await page.screenshot({
     path: path.join(screenshotDir, "e2-scan-manual-entry.png"),
     fullPage: true,
   });
 
-  await codeInput.fill("L1");
+  await page.getByLabel("Scenario code").fill("L1");
   await page.getByRole("button", { name: "Go" }).click();
 
   await expect(
@@ -71,7 +60,7 @@ test("lens challenge via manual code L1 updates both progress counters, no horiz
   });
 
   await page.locator("button[aria-pressed]").first().click();
-  await page.getByRole("button", { name: "Check" }).click();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
 
   await expect(
     page.getByRole("button", { name: "Complete lens" }),
