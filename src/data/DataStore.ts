@@ -51,6 +51,7 @@ export interface DataStore {
   endSession(id: string, endedEarly: boolean): Promise<void>;
   getSession(id: string): Promise<Session | undefined>;
   listSessionsByParticipant(participantId: string): Promise<Session[]>;
+  listAllSessions(): Promise<Session[]>;
 
   logEvent(input: NewEventInput): Promise<Event>;
   listEvents(filter?: EventFilter): Promise<Event[]>;

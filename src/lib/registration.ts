@@ -29,12 +29,19 @@ export function setOrderForParticipantId(id: string): SetOrder | null {
   return n % 2 === 1 ? "A->B" : "B->A";
 }
 
-/** Next unused participant number, one past the highest one seen on this device. */
+/**
+ * Lowest unused participant number. Deleting a participant frees their
+ * number back up for reassignment instead of leaving a permanent gap.
+ */
 export function nextParticipantNumber(existingIds: string[]): number {
-  const numbers = existingIds
-    .map(parseParticipantId)
-    .filter((n): n is number => n !== null);
-  return (numbers.length ? Math.max(...numbers) : 0) + 1;
+  const numbers = new Set(
+    existingIds
+      .map(parseParticipantId)
+      .filter((n): n is number => n !== null),
+  );
+  let candidate = 1;
+  while (numbers.has(candidate)) candidate += 1;
+  return candidate;
 }
 
 export function isParticipantIdTaken(

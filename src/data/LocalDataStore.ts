@@ -165,6 +165,10 @@ export class LocalDataStore implements DataStore {
     return this.db.sessions.where("participantId").equals(participantId).toArray();
   }
 
+  async listAllSessions(): Promise<Session[]> {
+    return this.db.sessions.toArray();
+  }
+
   async logEvent(input: NewEventInput): Promise<Event> {
     const event: Event = withBaseFieldsCreated({
       ...input,

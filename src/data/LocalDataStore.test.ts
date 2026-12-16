@@ -120,6 +120,20 @@ describe("sessions", () => {
     expect(ended?.endedAt).toBeTruthy();
     expect(ended?.endedEarly).toBe(true);
   });
+
+  it("lists sessions across every participant", async () => {
+    await store.createSession({ participantId: "P001", condition: "cards" });
+    await store.createSession({ participantId: "P001", condition: "cards" });
+    await store.createSession({ participantId: "P002", condition: "sheet" });
+
+    const all = await store.listAllSessions();
+    expect(all).toHaveLength(3);
+    expect(all.map((s) => s.participantId).sort()).toEqual([
+      "P001",
+      "P001",
+      "P002",
+    ]);
+  });
 });
 
 function makeCardResultInput(participantId: string, sessionId: string) {

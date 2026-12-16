@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import AdminGate from "../components/AdminGate.tsx";
 import { useDataStore } from "../data/context.tsx";
-import type { CardResult, LensChallengeResult, Participant } from "../data/types.ts";
+import type {
+  CardResult,
+  LensChallengeResult,
+  Participant,
+  Session,
+} from "../data/types.ts";
 import { getDeviceId } from "../data/deviceId.ts";
 import { nextParticipantNumber, formatParticipantId } from "../lib/registration.ts";
 import ExportsPanel from "./admin/ExportsPanel.tsx";
@@ -13,6 +18,7 @@ function AdminDashboard() {
   const store = useDataStore();
   const navigate = useNavigate();
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
   const [cardResults, setCardResults] = useState<CardResult[]>([]);
   const [lensResults, setLensResults] = useState<LensChallengeResult[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
@@ -20,12 +26,14 @@ function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    const [p, r, lr] = await Promise.all([
+    const [p, s, r, lr] = await Promise.all([
       store.listParticipants(),
+      store.listAllSessions(),
       store.listCardResults({ includeDemo: true }),
       store.listLensChallengeResults({ includeDemo: true }),
     ]);
     setParticipants(p);
+    setSessions(s);
     setCardResults(r);
     setLensResults(lr);
     setLoading(false);
@@ -111,6 +119,7 @@ function AdminDashboard() {
       ) : (
         <ParticipantsTable
           participants={participants}
+          sessions={sessions}
           cardResults={cardResults}
           lensResults={lensResults}
           names={names}

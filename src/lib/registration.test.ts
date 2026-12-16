@@ -60,8 +60,12 @@ describe("nextParticipantNumber", () => {
     expect(nextParticipantNumber([])).toBe(1);
   });
 
-  it("returns one past the highest existing number", () => {
-    expect(nextParticipantNumber(["P001", "P002", "P005"])).toBe(6);
+  it("returns one past the highest existing number when there is no gap", () => {
+    expect(nextParticipantNumber(["P001", "P002", "P003"])).toBe(4);
+  });
+
+  it("fills the lowest gap left by a deleted participant", () => {
+    expect(nextParticipantNumber(["P001", "P002", "P005"])).toBe(3);
   });
 
   it("ignores malformed ids", () => {

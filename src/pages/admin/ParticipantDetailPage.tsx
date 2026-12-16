@@ -8,8 +8,14 @@ import type {
   CardResult,
   LensChallengeResult,
   Participant,
+  Session,
 } from "../../data/types.ts";
 import { summarizeLensChallenges } from "../../lib/lensProgress.ts";
+import {
+  AttemptStatusBadge,
+  CorrectnessBadge,
+  deriveSessionStatus,
+} from "./badges.tsx";
 
 function resumeHref(participant: Participant): string {
   return participant.condition === "cards"
@@ -20,6 +26,36 @@ function resumeHref(participant: Participant): string {
 function formatMs(ms: number): string {
   return `${(ms / 1000).toFixed(1)} s`;
 }
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString();
+}
+
+type SentenceKind = "hit" | "falseAlarm" | "miss";
+
+const SENTENCE_STYLE: Record<
+  SentenceKind,
+  { border: string; bg: string; kind: "correct" | "incorrect" | "missed"; label: string }
+> = {
+  hit: {
+    border: "border-emerald-400",
+    bg: "bg-emerald-50/60",
+    kind: "correct",
+    label: "Correctly flagged",
+  },
+  falseAlarm: {
+    border: "border-red-400",
+    bg: "bg-red-50/60",
+    kind: "incorrect",
+    label: "Flagged, not an issue",
+  },
+  miss: {
+    border: "border-amber-400",
+    bg: "bg-amber-50/60",
+    kind: "missed",
+    label: "Missed — was an issue",
+  },
+};
 
 function CardResultCard({ result }: { result: CardResult }) {
   const scenario = getScenario(result.scenarioId);
@@ -37,7 +73,7 @@ function CardResultCard({ result }: { result: CardResult }) {
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-4 text-sm text-slate-700">
+      <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
         <span>
           Lens chosen:{" "}
           <strong>
@@ -45,12 +81,19 @@ function CardResultCard({ result }: { result: CardResult }) {
           </strong>{" "}
           ({result.lensInputMethod})
         </span>
-        <span>
-          {result.lensCorrect
-            ? "✓ Correct"
-            : `✗ Intended: ${targetLens ? `${targetLens.symbol} ${targetLens.name}` : "—"}`}
+        <CorrectnessBadge
+          kind={result.lensCorrect ? "correct" : "incorrect"}
+          label={
+            result.lensCorrect
+              ? "Correct lens"
+              : `Wrong lens — intended ${
+                  targetLens ? `${targetLens.symbol} ${targetLens.name}` : "—"
+                }`
+          }
+        />
+        <span className="text-slate-500">
+          Scenario input: {result.scenarioInputMethod}
         </span>
-        <span>Scenario input: {result.scenarioInputMethod}</span>
       </div>
 
       {scenario && (
@@ -62,23 +105,20 @@ function CardResultCard({ result }: { result: CardResult }) {
           {scenario.aiOutput.map((sentence) => {
             const wasMarked = result.markedSentences.includes(sentence.n);
             const wasIntended = result.intendedSentences.includes(sentence.n);
-            if (!wasMarked && !wasIntended) return null;
+            let kind: SentenceKind | null = null;
+            if (wasMarked && wasIntended) kind = "hit";
+            else if (wasMarked && !wasIntended) kind = "falseAlarm";
+            else if (!wasMarked && wasIntended) kind = "miss";
+            if (!kind) return null;
+            const style = SENTENCE_STYLE[kind];
             return (
-              <div key={sentence.n} className="text-sm text-slate-700">
-                <span className="font-medium">{sentence.n}.</span>{" "}
-                {sentence.text}
-                <span className="ml-2 inline-flex gap-1 text-xs">
-                  {wasMarked && (
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 font-medium text-slate-700">
-                      ✓ Participant's mark
-                    </span>
-                  )}
-                  {wasIntended && (
-                    <span className="rounded-full border border-slate-400 px-2 py-0.5 font-medium text-slate-700">
-                      ◆ Intended
-                    </span>
-                  )}
-                </span>
+              <div
+                key={sentence.n}
+                className={`flex flex-wrap items-center gap-2 rounded border-l-4 p-2 text-sm text-slate-700 ${style.border} ${style.bg}`}
+              >
+                <span className="font-medium">{sentence.n}.</span>
+                <span className="flex-1">{sentence.text}</span>
+                <CorrectnessBadge kind={style.kind} label={style.label} />
               </div>
             );
           })}
@@ -144,9 +184,9 @@ function LensResultCard({ result }: { result: LensChallengeResult }) {
         </span>
       </div>
 
-      <p className="text-sm text-slate-700">
-        {result.correct ? "✓ Correct" : "✗ Incorrect"} — chose{" "}
-        <strong>{result.chosenCategory}</strong>
+      <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <CorrectnessBadge kind={result.correct ? "correct" : "incorrect"} />
+        chose <strong>{result.chosenCategory}</strong>
         {chosenOption && <>: "{chosenOption.text}"</>} ({result.inputMethod})
       </p>
 
@@ -158,10 +198,75 @@ function LensResultCard({ result }: { result: LensChallengeResult }) {
   );
 }
 
+interface AttemptGroup {
+  session: Session;
+  attemptNumber: number;
+  cardResults: CardResult[];
+  lensResults: LensChallengeResult[];
+}
+
+function AttemptSection({ group }: { group: AttemptGroup }) {
+  const { session, attemptNumber, cardResults, lensResults } = group;
+  const lensSummary = summarizeLensChallenges(lensResults);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-base font-semibold text-slate-900">
+          Attempt {attemptNumber}
+        </h3>
+        <AttemptStatusBadge status={deriveSessionStatus(session)} />
+        <span
+          className="font-mono text-xs text-slate-400"
+          title="Session id — used for database lookups only"
+        >
+          {session.id}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-4 text-sm text-slate-700">
+        <span>Started: {formatDate(session.startedAt)}</span>
+        <span>
+          Ended: {session.endedAt ? formatDate(session.endedAt) : "—"}
+        </span>
+        <span>{cardResults.length} / 8 scenarios completed</span>
+        <span>
+          {lensSummary.completed}/4 lens challenges completed,{" "}
+          {lensSummary.correct}/4 correct
+        </span>
+      </div>
+
+      <h4 className="text-sm font-semibold text-slate-900">Scenario cards</h4>
+      <div className="flex flex-col gap-3">
+        {cardResults.map((r) => (
+          <CardResultCard key={r.id} result={r} />
+        ))}
+        {cardResults.length === 0 && (
+          <p className="text-sm text-slate-500">
+            No cards completed in this attempt.
+          </p>
+        )}
+      </div>
+
+      <h4 className="text-sm font-semibold text-slate-900">Lens challenges</h4>
+      <div className="flex flex-col gap-3">
+        {lensResults.map((r) => (
+          <LensResultCard key={r.id} result={r} />
+        ))}
+        {lensResults.length === 0 && (
+          <p className="text-sm text-slate-500">
+            No lens challenges completed in this attempt.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ParticipantDetailDashboard() {
   const { pid } = useParams<{ pid: string }>();
   const store = useDataStore();
   const [participant, setParticipant] = useState<Participant | null>(null);
+  const [sessions, setSessions] = useState<Session[]>([]);
   const [results, setResults] = useState<CardResult[]>([]);
   const [lensResults, setLensResults] = useState<LensChallengeResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -171,7 +276,8 @@ function ParticipantDetailDashboard() {
     let cancelled = false;
     (async () => {
       const p = await store.getParticipant(pid);
-      const [r, lr] = await Promise.all([
+      const [s, r, lr] = await Promise.all([
+        store.listSessionsByParticipant(pid),
         store.listCardResults({ participantId: pid, includeDemo: true }),
         store.listLensChallengeResults({
           participantId: pid,
@@ -180,12 +286,11 @@ function ParticipantDetailDashboard() {
       ]);
       if (!cancelled) {
         setParticipant(p ?? null);
-        setResults(
-          [...r].sort((a, b) => (a.completedAt < b.completedAt ? -1 : 1)),
+        setSessions(
+          [...s].sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1)),
         );
-        setLensResults(
-          [...lr].sort((a, b) => (a.completedAt < b.completedAt ? -1 : 1)),
-        );
+        setResults(r);
+        setLensResults(lr);
         setLoading(false);
       }
     })();
@@ -222,6 +327,13 @@ function ParticipantDetailDashboard() {
     participant.status === "registered" || participant.status === "in_progress";
   const lensSummary = summarizeLensChallenges(lensResults);
 
+  const attemptGroups: AttemptGroup[] = sessions.map((session, index) => ({
+    session,
+    attemptNumber: index + 1,
+    cardResults: results.filter((r) => r.sessionId === session.id),
+    lensResults: lensResults.filter((r) => r.sessionId === session.id),
+  }));
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -240,10 +352,11 @@ function ParticipantDetailDashboard() {
         <span>Condition: {participant.condition}</span>
         <span>Set order: {participant.setOrder}</span>
         <span>Status: {participant.status}</span>
-        <span>{results.length} / 8 scenarios completed</span>
+        <span>{attemptGroups.length} attempt{attemptGroups.length === 1 ? "" : "s"}</span>
+        <span>{results.length} / 8 scenarios completed overall</span>
         <span>
           {lensSummary.completed}/4 lens challenges completed,{" "}
-          {lensSummary.correct}/4 correct
+          {lensSummary.correct}/4 correct overall
         </span>
       </div>
 
@@ -256,30 +369,13 @@ function ParticipantDetailDashboard() {
         </Link>
       )}
 
-      <h2 className="text-base font-semibold text-slate-900">
-        Scenario cards
-      </h2>
-      <div className="flex flex-col gap-3">
-        {results.map((r) => (
-          <CardResultCard key={r.id} result={r} />
+      <div className="flex flex-col gap-4">
+        {attemptGroups.map((group) => (
+          <AttemptSection key={group.session.id} group={group} />
         ))}
-        {results.length === 0 && (
+        {attemptGroups.length === 0 && (
           <p className="text-sm text-slate-500">
-            No cards completed by this participant yet.
-          </p>
-        )}
-      </div>
-
-      <h2 className="text-base font-semibold text-slate-900">
-        Lens challenges
-      </h2>
-      <div className="flex flex-col gap-3">
-        {lensResults.map((r) => (
-          <LensResultCard key={r.id} result={r} />
-        ))}
-        {lensResults.length === 0 && (
-          <p className="text-sm text-slate-500">
-            No lens challenges completed by this participant yet.
+            This participant hasn't started any attempt yet.
           </p>
         )}
       </div>

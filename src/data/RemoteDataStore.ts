@@ -45,6 +45,9 @@ export class RemoteDataStore implements DataStore {
   listSessionsByParticipant: DataStore["listSessionsByParticipant"] = () => {
     throw new Error(NOT_CONFIGURED);
   };
+  listAllSessions: DataStore["listAllSessions"] = () => {
+    throw new Error(NOT_CONFIGURED);
+  };
   logEvent: DataStore["logEvent"] = () => {
     throw new Error(NOT_CONFIGURED);
   };
