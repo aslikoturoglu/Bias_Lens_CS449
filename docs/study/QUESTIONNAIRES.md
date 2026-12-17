@@ -1,6 +1,6 @@
 # Bias Lens — Questionnaires (information form, SUS, NASA-TLX)
 
-Given on paper or as an online form. Use the participant code only — never a name.
+Given on paper (printable forms: `Participant_Information_Form.html`, `SUS_NASA-TLX_Form.html`; facilitator scoring: `SUS_NASA-TLX_Scoring_Sheet.html`). Use the participant code only — never a name.
 
 ## 1. Participant information form (before the pre-test)
 
@@ -16,30 +16,36 @@ Given on paper or as an online form. Use the participant code only — never a n
 
 ## 2. System Usability Scale — SUS (Brooke, 1996)
 
-Given once, right after the learning phase, in **both** conditions. The only wording change
-from the standard scale is "system" → "learning activity" (report this minimal adaptation).
+Given once, right after the learning phase, in **both** conditions. The ten items keep the
+original wording of Brooke (1996) ("system"); only the instruction defines the referent:
+*"In this questionnaire, 'the system' means the learning activity you just used (the Bias Lens
+cards app or the information sheet). Tick the box that best shows your immediate reaction; do not
+think too long. Answer every item; if you cannot decide, tick 3."*
 
 1 = Strongly disagree … 5 = Strongly agree
 
 | # | Statement | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
-| 1 | I think that I would like to use this learning activity frequently. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 2 | I found the learning activity unnecessarily complex. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 3 | I thought the learning activity was easy to use. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 4 | I think that I would need the support of a technical person to be able to use this learning activity. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 5 | I found the various functions in this learning activity were well integrated. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 6 | I thought there was too much inconsistency in this learning activity. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 7 | I would imagine that most people would learn to use this learning activity very quickly. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 8 | I found the learning activity very cumbersome to use. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 9 | I felt very confident using the learning activity. | ☐ | ☐ | ☐ | ☐ | ☐ |
-| 10 | I needed to learn a lot of things before I could get going with this learning activity. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 1 | I think that I would like to use this system frequently. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 2 | I found the system unnecessarily complex. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 3 | I thought the system was easy to use. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 4 | I think that I would need the support of a technical person to be able to use this system. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 5 | I found the various functions in this system were well integrated. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 6 | I thought there was too much inconsistency in this system. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 7 | I would imagine that most people would learn to use this system very quickly. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 8 | I found the system very cumbersome to use. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 9 | I felt very confident using the system. | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 10 | I needed to learn a lot of things before I could get going with this system. | ☐ | ☐ | ☐ | ☐ | ☐ |
 
 **Scoring.** Odd items: answer − 1. Even items: 5 − answer. Sum the ten values and multiply
 by 2.5 → SUS score 0–100 (68 ≈ average).
 
 ## 3. NASA-TLX, raw version (Hart & Staveland, 1988)
 
-Given right after the SUS. Mark each scale from 0 to 100 in steps of 5.
+Given right after the SUS, with the original wording. Instruction: *"'The task' means the
+10-minute learning activity you just completed. Put a cross on one of the tick marks."* Each
+scale is a line with 21 tick marks (0–100 in steps of 5); a cross between two ticks is rounded
+up to the higher tick (NASA TLX paper-and-pencil manual, 1986). No pairwise weighting (raw TLX).
 
 | Scale | Question | 0 end | 100 end |
 |---|---|---|---|
@@ -48,7 +54,7 @@ Given right after the SUS. Mark each scale from 0 to 100 in steps of 5.
 | Temporal demand | How hurried or rushed was the pace of the task? | Very low | Very high |
 | Performance | How successful were you in accomplishing what you were asked to do? | Perfect | Failure |
 | Effort | How hard did you have to work to accomplish your level of performance? | Very low | Very high |
-| Frustration | How insecure, discouraged, irritated, stressed and annoyed were you? | Very low | Very high |
+| Frustration | How insecure, discouraged, irritated, stressed, and annoyed were you? | Very low | Very high |
 
 **Scoring.** Raw TLX = mean of the six scales (0–100; higher = more workload). The
 Performance scale already runs from good (0) to bad (100), so no reversal is needed.

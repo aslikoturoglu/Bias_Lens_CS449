@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post-activity questionnaires (SUS + NASA-TLX) — CS 449/549 Group 13</title>
+<style>
+  @page { size: A4; margin: 15mm 17mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.3pt; line-height: 1.35; color: #111; margin: 0; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #111; padding-bottom: 4px; margin-bottom: 8px; }
+  .head h1 { font-size: 14pt; margin: 0; }
+  .code { font-size: 10pt; }
+  .src { font-size: 8.5pt; color: #444; margin-bottom: 8px; }
+  .instr { border: 1px solid #999; padding: 6px 8px; margin-bottom: 10px; }
+  table.sus { width: 100%; border-collapse: collapse; }
+  table.sus th, table.sus td { border: 1px solid #888; padding: 6px 5px; }
+  table.sus th { background: #eee; font-size: 9pt; }
+  table.sus td.n { width: 18px; text-align: center; }
+  table.sus td.b { width: 34px; text-align: center; font-size: 14pt; }
+  .scale { margin: 0 0 13px; }
+  .scale .t { font-weight: 600; }
+  .scale .q { margin: 0 0 3px; }
+  .scale svg { display: block; margin-left: 10px; }
+  .anch { display: flex; justify-content: space-between; width: 500px; margin-left: 10px; font-size: 9pt; }
+  table.score { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  table.score th, table.score td { border: 1px solid #888; padding: 4px; text-align: center; }
+  table.score th { background: #eee; }
+  h2 { font-size: 11pt; margin: 10px 0 4px; }
+  .small { font-size: 8.5pt; color: #444; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="tlx" viewBox="0 0 504 26">
+      <line x1="2" y1="24" x2="502" y2="24" stroke="#111" stroke-width="1.4"/>
+      <g stroke="#111" stroke-width="1.2"><line x1="2" x2="2" y1="2" y2="24"/><line x1="27" x2="27" y1="12" y2="24"/><line x1="52" x2="52" y1="12" y2="24"/><line x1="77" x2="77" y1="12" y2="24"/><line x1="102" x2="102" y1="12" y2="24"/><line x1="127" x2="127" y1="12" y2="24"/><line x1="152" x2="152" y1="12" y2="24"/><line x1="177" x2="177" y1="12" y2="24"/><line x1="202" x2="202" y1="12" y2="24"/><line x1="227" x2="227" y1="12" y2="24"/><line x1="252" x2="252" y1="2" y2="24"/><line x1="277" x2="277" y1="12" y2="24"/><line x1="302" x2="302" y1="12" y2="24"/><line x1="327" x2="327" y1="12" y2="24"/><line x1="352" x2="352" y1="12" y2="24"/><line x1="377" x2="377" y1="12" y2="24"/><line x1="402" x2="402" y1="12" y2="24"/><line x1="427" x2="427" y1="12" y2="24"/><line x1="452" x2="452" y1="12" y2="24"/><line x1="477" x2="477" y1="12" y2="24"/><line x1="502" x2="502" y1="2" y2="24"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ PAGE 1: SUS ============ -->
+<div class="page">
+  <div class="head"><h1>System Usability Scale (SUS)</h1><span class="code">Participant code: P______ &nbsp; Condition (facilitator): ☐ Cards ☐ Sheet</span></div>
+  <div class="instr">
+    In this questionnaire, <b>"the system"</b> means <b>the learning activity you just used</b> (the Bias Lens cards app or the information sheet).<br>
+    For each statement, tick the box that best shows your immediate reaction. Do not think too long about each one. Please answer <b>every</b> item; if you cannot decide, tick the middle box (3).
+  </div>
+  <table class="sus">
+    <tr><th></th><th style="text-align:left">Statement</th><th>1<br>Strongly<br>disagree</th><th>2</th><th>3</th><th>4</th><th>5<br>Strongly<br>agree</th></tr>
+    <tr><td class="n">1</td><td>I think that I would like to use this system frequently.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">2</td><td>I found the system unnecessarily complex.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">3</td><td>I thought the system was easy to use.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">4</td><td>I think that I would need the support of a technical person to be able to use this system.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">5</td><td>I found the various functions in this system were well integrated.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">6</td><td>I thought there was too much inconsistency in this system.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">7</td><td>I would imagine that most people would learn to use this system very quickly.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">8</td><td>I found the system very cumbersome to use.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">9</td><td>I felt very confident using the system.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+    <tr><td class="n">10</td><td>I needed to learn a lot of things before I could get going with this system.</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td><td class="b">☐</td></tr>
+  </table>
+  <p class="small" style="margin-top:10px">Please turn over for the second questionnaire.</p>
+</div>
+
+<!-- ============ PAGE 2: NASA-TLX ============ -->
+<div class="page">
+  <div class="head"><h1>NASA Task Load Index (NASA-TLX)</h1><span class="code">Participant code: P______</span></div>
+  <div class="instr">
+    <b>"The task"</b> means <b>the 10-minute learning activity you just completed</b>.<br>
+    For each of the six scales, put a cross (✕) <b>on one of the vertical tick marks</b>, not between them, at the point that best matches your experience. Please answer every scale.
+  </div>
+
+  <div class="scale"><div class="q"><span class="t">Mental Demand</span> — How mentally demanding was the task?</div>
+    <svg width="504" height="26"><use href="#tlx"/></svg><div class="anch"><span>Very Low</span><span>Very High</span></div></div>
+
+  <div class="scale"><div class="q"><span class="t">Physical Demand</span> — How physically demanding was the task?</div>
+    <svg width="504" height="26"><use href="#tlx"/></svg><div class="anch"><span>Very Low</span><span>Very High</span></div></div>
+
+  <div class="scale"><div class="q"><span class="t">Temporal Demand</span> — How hurried or rushed was the pace of the task?</div>
+    <svg width="504" height="26"><use href="#tlx"/></svg><div class="anch"><span>Very Low</span><span>Very High</span></div></div>
+
+  <div class="scale"><div class="q"><span class="t">Performance</span> — How successful were you in accomplishing what you were asked to do?</div>
+    <svg width="504" height="26"><use href="#tlx"/></svg><div class="anch"><span>Perfect</span><span>Failure</span></div></div>
+
+  <div class="scale"><div class="q"><span class="t">Effort</span> — How hard did you have to work to accomplish your level of performance?</div>
+    <svg width="504" height="26"><use href="#tlx"/></svg><div class="anch"><span>Very Low</span><span>Very High</span></div></div>
+
+  <div class="scale"><div class="q"><span class="t">Frustration</span> — How insecure, discouraged, irritated, stressed, and annoyed were you?</div>
+    <svg width="504" height="26"><use href="#tlx"/></svg><div class="anch"><span>Very Low</span><span>Very High</span></div></div>
+
+  <p class="small">Thank you. Please hand this sheet back to the facilitator.</p>
+</div>
+
+</body>
+</html>
