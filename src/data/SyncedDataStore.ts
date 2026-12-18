@@ -61,6 +61,8 @@ export class SyncedDataStore extends LocalDataStore {
       const assigned = await this.cloud.register(input);
       return await this.createParticipant({
         ...assigned,
+        // A demo is for showing the cards, whatever its number would get.
+        ...(input.isDemo ? { condition: "cards" as const } : {}),
         consent: input.consent,
         deviceId: input.deviceId,
         token: input.token,

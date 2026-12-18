@@ -211,6 +211,14 @@ describe("SyncedDataStore", () => {
     expect(await store.listParticipants()).toEqual([]);
   });
 
+  it("always opens a demo with the cards", async () => {
+    const store = newPhone();
+    for (let i = 0; i < 3; i++) {
+      const demo = await store.registerParticipant({ ...person(), isDemo: true });
+      expect(demo.condition).toBe("cards");
+    }
+  });
+
   it("still opens a demo offline, under an ID the database never uses", async () => {
     const store = newPhone();
     cloud.online = false;
