@@ -10,7 +10,8 @@ flowchart LR
     D --> E["UI update\n+ vibration / beep feedback"]
     D --> F[("IndexedDB\nvia Dexie, LocalDataStore")]
     F --> G["CSV / JSON export\n(facilitator area)"]
-    G -. "later" .-> H[("Shared database\nsee DATABASE_PLAN.md")]
+    F --> H[("Shared database, Supabase\nSyncedDataStore, background copy")]
+    H --> I["Team data panel\nscores and CSV export"]
 ```
 
 Manual code entry (typed, or an on-screen lens button) feeds into the
@@ -56,20 +57,20 @@ Camera frames are never stored or sent anywhere.
 **Data layer** — every read/write goes through the `DataStore` interface
 (`src/data/DataStore.ts`), reached by components only via a React
 context/hook (`src/data/context.tsx`), never directly. `LocalDataStore`
-(`src/data/LocalDataStore.ts`) is the only real implementation, backed
-by Dexie/IndexedDB; `RemoteDataStore` is a stub that throws until a real
-backend exists (see `docs/DATABASE_PLAN.md`) — selected via
-`VITE_DATA_BACKEND=remote`, with no component changes needed either way.
+(`src/data/LocalDataStore.ts`) keeps everything in IndexedDB via Dexie.
+`SyncedDataStore` extends it for the live site
+(`VITE_DATA_BACKEND=remote`): same local writes, plus a background copy to
+the shared database (see `docs/DATABASE_PLAN.md`).
 All records carry `schemaVersion`, `createdAt`, `updatedAt`, and
-`syncedAt: null` (reserved for future sync). Dexie schema changes are
+`syncedAt` (null until the database has the record). Dexie schema changes are
 additive, versioned migrations (`.version(1)` → `.version(2)` to add the
 lens-challenge-results table) that preserve existing local data.
 
 **Export** — the facilitator area turns the Dexie tables into UTF-8-BOM
 CSVs (`src/lib/download.ts` + per-table CSV builders in
 `LocalDataStore.ts`) or a single JSON backup that can be re-imported
-(merge, skip duplicates) on another device — this JSON backup is also
-the intended migration path to a real backend later.
+(merge, skip duplicates) on another device. The team panel exports the
+shared data with scores (`src/lib/teamExports.ts`).
 
 **Offline (PWA)** — `vite-plugin-pwa` (`generateSW`, `autoUpdate`)
 precaches the built app so it keeps working if the venue's Wi-Fi drops

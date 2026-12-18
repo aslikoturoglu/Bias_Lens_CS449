@@ -8,8 +8,10 @@ unsupported assumption / missing perspective / no issue), marks the
 problem sentences, requests a revision, and compares their diagnosis to
 the intended one. This "Bias Lens" cards condition is compared against a
 baseline condition where the participant just reads an information sheet.
-Everything is stored locally on the participant's device for now — see
-`docs/DATABASE_PLAN.md` for the planned shared backend.
+The whole session runs in the app: consent, background questions, first test,
+learning activity, second test, SUS, NASA-TLX and a day-7 link. Answers are
+saved on the phone first and copied to a shared online database — see
+`docs/DATABASE_PLAN.md`.
 
 Full product spec: `BUILD_PROMPT.md`. Current progress: `docs/STATUS.md`.
 Project and Git rules: `CLAUDE.md`.
@@ -55,6 +57,16 @@ committing.
 
 ## Deploying
 
+### Live site: Vercel + Supabase
+
+1. Set up the database once (`docs/DATABASE_PLAN.md` → "Setting it up").
+2. In the Vercel project, set `VITE_BASE_PATH=/`, `VITE_DATA_BACKEND=remote`,
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ADMIN_PIN`.
+   The build stops with a clear message if one is missing.
+3. `npx vercel deploy --prod` from this folder.
+
+### GitHub Pages (local data only)
+
 `.github/workflows/deploy.yml` builds and deploys to GitHub Pages on
 every push to `main` (lint → typecheck → test → build → deploy). Per
 this project's Git rules, nothing has been pushed yet — `main` stays
@@ -77,12 +89,14 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
    area can regenerate or reprint them, or show one QR large on screen to
    test scanning without a printed card.
 2. **Open the facilitator area** (`#/admin`, PIN `1313` by default) once
-   to check the device: demo participant button, sound/vibration test,
-   QR accuracy test page.
-3. **Register the participant**: `#/register` — full name, consent (all
-   four boxes), condition (alternates automatically between participants,
-   can be overridden), participant ID is generated automatically.
-4. **Hand over the phone.**
+   to check the device: registration code (Settings), demo participant
+   button, sound/vibration test, QR accuracy test page.
+3. **Register the participant**: `#/register` — full name (stays on this
+   phone) and consent (all four boxes). The database assigns the ID, the
+   condition and the set order, balanced in blocks of four.
+4. **Hand over the phone.** The app leads through six steps: about you,
+   first test, learning activity, second test, two questionnaires. The
+   learning activity depends on the condition:
    - **Cards condition**: the participant scans (or manually enters) a
      scenario card, reads the AI text, scans/picks a lens card to
      diagnose it, marks the problem sentence(s), requests a revision,
@@ -92,26 +106,39 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
      the Done box. A participant can also scan a lens card on its own
      (not during a scenario card) for a short standalone lens challenge.
      The top bar always shows two counters, "Scenarios: x/8" and "Bias
-     lenses: y/4"; "Finish session" appears once both reach their target,
+     lenses: y/4"; "Finish the cards" appears once both reach their target,
      but a facilitator can end a session early at any time.
    - **Information sheet condition**: the participant reads the sheet for
      up to 10 minutes (a countdown is shown) or taps "I'm done reading"
-     to finish early; either way they land on "Please hand the phone back
-     to the facilitator."
-5. **Between participants**, the Home screen's "Continue a participant"
-   list shows every participant on this device with their status
-   ("Scenarios: 3/8", "Information sheet: 7 min left", etc.) in case a
-   session needs to be resumed or re-checked.
+     to finish early; either way the second test follows.
+5. **At the end**, the participant scans the QR code of their personal day-7
+   link with their own phone. The link opens six days after the session.
+   Lost links can be copied again from **Team data**.
+6. **Check "Saved"** next to the participant ID. "x waiting to sync" means
+   answers are still only on this phone; keep the page open with internet.
+7. **Between participants**, the Home screen's "Continue a participant"
+   list shows every participant on this device with their current step, in
+   case a session needs to be resumed.
+
+Remote participants use `#/join`. It is closed until `remote_open` is set in
+the database, asks for no name and shows the cards on screen.
 
 ## Study materials
 
 The pre-/post-/day-7 test sets, the answer key and scoring, the SUS and NASA-TLX forms
-and the session procedure are in [`docs/study/`](docs/study/README.md). They are given on
-paper or as an online form alongside the app.
+and the session procedure are in [`docs/study/`](docs/study/README.md). The app shows the
+same texts: `scripts/build-study-content.mjs` builds `content/test_sets.json` from them.
+The answer key is stored only in the database and is never part of the website.
 
 ## Exporting data
 
-Facilitator area → **Exports**: `participants_study.csv`,
+**All phones:** facilitator area → **Team data** (sign in with the team
+account): `participants.csv`, `test_scores.csv` (hits, false alarms, d′),
+`test_answers.csv`, `revisions_for_rating.csv` (blind, for the two raters),
+`card_results.csv`, `lens_results.csv` and `events.csv`. No names in any of
+them. Deleting a participant there removes their data for the whole team.
+
+**This phone only:** facilitator area → **Exports**: `participants_study.csv`,
 `card_results.csv`, `lens_results.csv`, `events.csv` (no names in any of
 these), `contacts.csv` (names — shows a warning before download, store it
 separately from the study data), and a full JSON backup (also used to
@@ -120,11 +147,11 @@ has a full reset that requires typing `DELETE`.
 
 ## Known limitations
 
-- Data lives only in the browser's IndexedDB on whatever device ran the
-  session — nothing is synced between devices yet (planned in
-  `docs/DATABASE_PLAN.md`).
-- The facilitator PIN is a basic deterrent against accidental access, not
-  real authentication; real auth comes with the future backend.
+- Registration needs an internet connection; everything after it works
+  offline and is sent later.
+- The facilitator PIN only prevents accidental access to the data on this
+  phone. The shared data is protected by the team account.
+- Supabase pauses a free project after one week without use.
 - Camera scanning needs HTTPS; use `npm run dev:phone` or the deployed
   site for phone testing, not plain `npm run dev` over the LAN.
 - If a scenario card's page is reloaded mid-card, whether it was scanned

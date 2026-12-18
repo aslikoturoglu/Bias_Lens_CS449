@@ -1,6 +1,6 @@
 # Bias Lens — Test Sets A, B and C (participant version)
 
-Paper or online-form version of the pre-test, post-test and day-7 retention test.
+Reference text of the pre-test, post-test and day-7 retention test shown in the app.
 Both conditions (cards and information sheet) answer exactly the same sets.
 The answer key is in `ANSWER_KEY.md` and must never be shown to participants.
 

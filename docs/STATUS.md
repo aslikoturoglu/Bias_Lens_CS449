@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-03 (study materials added after Phase 9). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: 2026-12-18 (live study: tests in the app and online database). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
@@ -13,7 +13,7 @@ Last updated: 2026-12-03 (study materials added after Phase 9). Kept up to date 
 **Phase 2 — Data layer**
 - Full data model (`Participant`, `Contact`, `Session`, `CardResult`, `Event`, `QrTrial`) behind a `DataStore` interface.
 - `LocalDataStore` (Dexie/IndexedDB) implementing CRUD, cascading delete, demo-participant filtering, CSV (UTF-8 BOM) and full JSON backup/restore with merge-skip-duplicates.
-- `RemoteDataStore` stub for the future database backend.
+- `RemoteDataStore` stub (replaced by `SyncedDataStore`, see "Live study").
 - `DataStoreProvider` React context/hook — components never touch Dexie directly.
 - 20 unit tests, including the explicit guarantee that study exports never contain a participant's name.
 
@@ -71,19 +71,30 @@ Last updated: 2026-12-03 (study materials added after Phase 9). Kept up to date 
 - `docs/study/`: the paper/online-form parts of the study that the app does not cover — parallel test sets A, B and C (8 texts each: 2 × L1, 2 × L2, 1 × L3, 3 clean), the facilitator answer key with d′ (log-linear correction) and revision-quality rubric scoring, the counterbalancing table, the participant information form, SUS and raw NASA-TLX, the session procedure and the analysis plan.
 - Consent texts (`content/consent_form.md`, `content/consent_form_app.md`) now state the real durations of the protocol: about 35 minutes for the session and about 8 minutes for the day-7 form.
 
+**Live study** (branch `feature-live-study`)
+- The whole session runs in the app (`#/p/:pid/study`): about you, first test, learning activity, second test, SUS, NASA-TLX, day-7 link. The step is worked out from what is saved, so a reload continues in place. Participants never see whether an answer was right.
+- Online database on Supabase with background sync, database-assigned IDs and balanced blocks of four; details in `docs/DATABASE_PLAN.md`.
+- Fixed a confound: condition used to alternate 1-2-1-2 while set order followed odd/even IDs, so every cards participant would have had A→B and every sheet participant B→A.
+- Day-7 test on any phone through a personal link (`#/day7/:token`), open from day 6.
+- Remote participation (`#/join`) with on-screen cards; closed by default.
+- Team data panel in the facilitator area: progress, day-7 links, scoring (d′, diagnosis, sentence marking, SUS, raw TLX), CSV downloads, deletion on withdrawal.
+- The card and sheet screens are closed outside the learning step, so the material cannot be reopened during the second test.
+
 ## Under development / planned
 
 - Test sets in `docs/study/` must be reviewed by two team members before the pilot (provenance line in `ANSWER_KEY.md`).
 - Pilot with 2–3 people outside the team, then the main study (n = 24).
 
-- All MUST and SHOULD items from `BUILD_PROMPT.md` are implemented; nothing is currently planned beyond the future-backend work described in `docs/DATABASE_PLAN.md` and `docs/DOMAIN_PLAN.md`, which is intentionally not scheduled.
+- Remote participation stays closed until the instructor confirms that digital consent is enough.
+- The paper consent form must name Supabase and Vercel as external services.
+- All MUST and SHOULD items from `BUILD_PROMPT.md` are implemented.
 - `dev` is pushed to GitHub. `main` is updated from `dev` by a fast-forward merge when the team decides to deploy; every push to `main` triggers the Pages deploy.
 - Before the first deploy, set the repository secret `VITE_ADMIN_PIN` so the deployed facilitator area does not use the default PIN.
 
 ## Notable decisions (spec was open to interpretation)
 
 - **TypeScript version**: pinned to the latest stable 6.x rather than the new TS 7 (Go-ported) compiler, because `typescript-eslint` doesn't support TS7 yet.
-- **Participant ID reuse**: IDs are generated as one past the highest existing participant number on the device. If a participant is deleted, that number can be reused by a later registration — acceptable since deletion already removes all of that participant's data.
+- **Participant ID reuse** (local mode only; the online database never reuses a number): IDs are generated as one past the highest existing participant number on the device. If a participant is deleted, that number can be reused by a later registration — acceptable since deletion already removes all of that participant's data.
 - **Per-card flow routing**: E3 through E7 are one route (`#/p/:pid/scenario/:sid`) with the sub-step held in component state, rather than a separate URL per sub-step — there's no need to deep-link into, say, the marking step specifically.
 - **Scenario input method on reload**: whether a scenario was scanned via QR or typed manually is passed between E2 and E3–E7 via in-memory router state. If the page is reloaded mid-card, this is lost and defaults to "manual" — a cosmetic gap in one CSV column for an interrupted session, not a functional one.
 - **QR accuracy test, "any card" mode**: trials run with "Any card" selected are excluded from the per-card pass/fail table (there's no specific expected value to compare against) but are still recorded in the raw export.

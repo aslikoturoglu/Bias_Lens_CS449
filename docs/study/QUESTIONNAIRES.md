@@ -1,6 +1,6 @@
 # Bias Lens — Questionnaires (information form, SUS, NASA-TLX)
 
-Given on paper or as an online form. Use the participant code only — never a name.
+Shown in the app; this page is the reference text. Use the participant code only — never a name.
 
 ## 1. Participant information form (before the pre-test)
 
