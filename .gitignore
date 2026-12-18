@@ -22,3 +22,6 @@ test-results/
 exports/
 *.export.csv
 *.backup.json
+
+# Vercel project link
+.vercel
