@@ -136,7 +136,7 @@ test("online session with on-screen cards, resumed after a reload", async ({ pag
   await snap(page, project, "join");
   await acceptConsent(page);
   await page.getByRole("button", { name: "I agree, start" }).click();
-  await expect(page.getByText("P501")).toBeVisible();
+  await expect(page.getByText(/Your participant ID: P501/)).toBeVisible();
   await fillInfoForm(page);
 
   // Reload in the middle of the test: continues at the next text.

@@ -56,7 +56,14 @@ export default function AdminGate({ children }: { children: ReactNode }) {
             Unlock
           </button>
         </form>
-        <Link to="/" className="text-sm text-slate-500 underline underline-offset-2">
+        <p className="text-center text-sm text-slate-600">
+          To register a participant you do not need this PIN. Go back to home
+          and choose "Start new participant".
+        </p>
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center text-sm text-slate-600 underline underline-offset-2"
+        >
           Back to home
         </Link>
       </main>

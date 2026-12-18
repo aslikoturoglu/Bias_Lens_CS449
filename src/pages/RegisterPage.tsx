@@ -232,6 +232,18 @@ export default function RegisterPage() {
           )}
         </div>
 
+        {online && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-slate-900">
+              Participant ID
+            </span>
+            <p className="text-sm text-slate-500">
+              Given automatically when you press Start (like P007). Every
+              sign-up gets its own new ID, even with the same name.
+            </p>
+          </div>
+        )}
+
         {!online && (
           <div className="flex flex-col gap-1.5">
             <label

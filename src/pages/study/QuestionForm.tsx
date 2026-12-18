@@ -206,6 +206,12 @@ export default function QuestionForm({
   return (
     <StudyBody>
       <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+      {form === "info" && (
+        <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          Your participant ID:{" "}
+          <strong className="text-lg text-slate-900">{participantId}</strong>
+        </p>
+      )}
       <p className="text-sm text-slate-700">{intro}</p>
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-7">
         {questions.map((question) => (
