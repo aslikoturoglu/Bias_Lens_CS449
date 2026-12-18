@@ -25,6 +25,7 @@ export class SyncedDataStore extends LocalDataStore {
   private status: SyncStatus = { state: "syncing", pending: 0 };
   private readonly listeners = new Set<() => void>();
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private timerDue = Infinity;
   private running: Promise<void> | null = null;
   private changedWhileRunning = false;
   private failures = 0;
@@ -141,7 +142,7 @@ export class SyncedDataStore extends LocalDataStore {
   protected override onWrite(): void {
     if (this.running) this.changedWhileRunning = true;
     // Never show "Saved" while a new answer is still only on the phone.
-    if (this.status.state === "saved") {
+    if (this.status.pending === 0) {
       this.updateStatus({ state: "syncing", pending: 1 });
     }
     this.syncSoon();
@@ -151,9 +152,16 @@ export class SyncedDataStore extends LocalDataStore {
     this.schedule(SYNC_DELAY_MS);
   };
 
+  /** Keeps the earliest planned run, so steady writing cannot postpone it. */
   private schedule(delay: number): void {
+    const due = Date.now() + delay;
+    if (this.timerDue <= due) return;
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.syncNow(), delay);
+    this.timerDue = due;
+    this.timer = setTimeout(() => {
+      this.timerDue = Infinity;
+      void this.syncNow();
+    }, delay);
   }
 
   /** Sends everything that is waiting. Safe to call at any time. */
@@ -182,6 +190,11 @@ export class SyncedDataStore extends LocalDataStore {
     } while (this.changedWhileRunning && !failed);
 
     const left = await this.collectUnsynced();
+    if (left.length === 0 && this.changedWhileRunning) {
+      // Something was written during that last look: check again.
+      this.schedule(SYNC_DELAY_MS);
+      return;
+    }
     this.setStatus(left.length > 0 ? "waiting" : "saved", left);
     if (left.length === 0) {
       this.failures = 0;

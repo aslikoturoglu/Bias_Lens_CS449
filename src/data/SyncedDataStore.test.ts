@@ -114,6 +114,23 @@ describe("SyncedDataStore", () => {
     expect(store.getSyncStatus()).toEqual({ state: "saved", pending: 0 });
   });
 
+  it("counts an answer written before the first sync as unsaved", async () => {
+    const store = newPhone();
+    await store.registerParticipant(person());
+    expect(store.getSyncStatus()).toEqual({ state: "syncing", pending: 1 });
+  });
+
+  it("keeps sending while answers arrive without a pause", async () => {
+    const store = newPhone();
+    const participant = await store.registerParticipant(person());
+    const deadline = Date.now() + 3_000;
+    while (cloud.pushes === 0 && Date.now() < deadline) {
+      await store.updateParticipant(participant.id, { status: "in_progress" });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    expect(cloud.pushes).toBeGreaterThan(0);
+  });
+
   it("does not duplicate a batch whose confirmation was lost", async () => {
     const store = newPhone();
     const p = await store.registerParticipant(person());
