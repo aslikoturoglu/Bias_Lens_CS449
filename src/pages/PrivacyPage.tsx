@@ -10,8 +10,8 @@ export default function PrivacyPage() {
         <p>
           If you take part in person, your name is recorded only in a separate
           contact list on the phone used for the session. It is used for the
-          one-week follow-up, is not uploaded, and is deleted when the study
-          ends. If you take part online, we do not ask for your name. Your
+          one-week follow-up, is not uploaded, is never shared with an AI service,
+          and is deleted after the follow-up. If you take part online, we do not ask for your name. Your
           answers are stored under a participant code (like "P001"), never
           with your name.
         </p>

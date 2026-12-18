@@ -1,7 +1,8 @@
 # Study materials
 
 The reference texts of the user study. The app runs the whole session with the same
-wording; `scripts/build-study-content.mjs` builds its test texts from these files.
+wording; `scripts/build-study-content.mjs` builds its test texts from these files. The
+consent form is signed on paper; the other printable forms are a backup.
 
 | File | What | Who sees it |
 |---|---|---|
@@ -26,7 +27,7 @@ sheet B→A, sheet A→B, cards B→A (so odd = A→B, even = B→A).
 | 4. Learning phase | 10 min | app: cards flow **or** information-sheet screen |
 | 5. Post-test | 8 min | the other set (B or A) |
 | 6. SUS + raw NASA-TLX | 4 min | `QUESTIONNAIRES.md` §2–3 |
-| 7. Day 7 (personal link) | 8 min | Set C |
+| 7. Day 7 (in person, personal link in the app) | 8 min | Set C |
 
 Signed consent forms are kept apart from the answer sheets and submitted with the final
 report, as the instructor requires. The internal course consent form is not a formal

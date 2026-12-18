@@ -26,7 +26,7 @@ const CONSENT_ITEMS: { key: ConsentKey; label: string; showReadLink?: boolean }[
   {
     key: "adult",
     label:
-      "I confirm that I am at least 18 years old and voluntarily agree to participate in this study.",
+      "I confirm that I am at least 18 years old and voluntarily agree to participate in this course project evaluation.",
   },
 ];
 

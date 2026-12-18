@@ -7,6 +7,7 @@ import {
   inverseNormal,
   rawTlx,
   scoreTest,
+  susBlankCount,
   susScore,
   type AnswerKeyItem,
 } from "./studyScoring.ts";
@@ -136,7 +137,10 @@ describe("questionnaire scores", () => {
       );
     expect(susScore(all(5, 1))).toBe(100);
     expect(susScore(all(3, 3))).toBe(50);
-    expect(susScore({ ...all(5, 1), sus4: null })).toBeNull();
+    // One blank item is scored as 3: 2 points instead of 4.
+    expect(susScore({ ...all(5, 1), sus4: null })).toBe(95);
+    expect(susBlankCount({ ...all(5, 1), sus4: null })).toBe(1);
+    expect(susScore({})).toBeNull();
   });
 
   it("averages the six TLX scales", () => {

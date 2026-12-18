@@ -14,6 +14,7 @@ import { currentStage, type StudyStage } from "./studyProgress.ts";
 import {
   rawTlx,
   scoreTest,
+  susBlankCount,
   susScore,
   TLX_SCALES,
   type AnswerKeyItem,
@@ -91,7 +92,7 @@ function participantsCsv(people: TeamParticipant[]): string {
     [
       ...PERSON_HEADERS, "status", "stage", "registeredAt", "preTestAt",
       "postTestAt", "day7At", "daysFromPostToDay7", ...INFO_FIELDS,
-      ...SUS_ITEMS, "susScore", ...TLX_SCALES, "rawTlx",
+      ...SUS_ITEMS, "susBlank", "susScore", ...TLX_SCALES, "rawTlx",
     ],
     people.map((p) => {
       const answers = (form: string) =>
@@ -107,7 +108,7 @@ function participantsCsv(people: TeamParticipant[]): string {
           ? ((Date.parse(day7) - Date.parse(post)) / 86_400_000).toFixed(1)
           : null,
         ...INFO_FIELDS.map((f) => safeText(answers("info")[f])),
-        ...SUS_ITEMS.map((i) => sus[i]), susScore(sus),
+        ...SUS_ITEMS.map((i) => sus[i]), susBlankCount(sus), susScore(sus),
         ...TLX_SCALES.map((s) => tlx[s]), rawTlx(tlx),
       ];
     }),

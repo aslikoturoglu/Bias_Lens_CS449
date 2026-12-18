@@ -41,7 +41,7 @@ describe("RegisterPage", () => {
     for (const label of [
       "I understand the tasks, foreseeable risks, data collection and intended use of my information.",
       "I understand that my participation is voluntary and I may stop without penalty.",
-      "I confirm that I am at least 18 years old and voluntarily agree to participate in this study.",
+      "I confirm that I am at least 18 years old and voluntarily agree to participate in this course project evaluation.",
     ]) {
       fireEvent.click(screen.getByLabelText(label, { exact: false }));
     }

@@ -123,14 +123,21 @@ export function scoreTest(
   return score;
 }
 
-/** SUS 0-100, or null if any of the ten items is blank. */
+const SUS_ITEMS = Array.from({ length: 10 }, (_, i) => `sus${i + 1}`);
+
+export function susBlankCount(answers: Record<string, FormAnswer>): number {
+  return SUS_ITEMS.filter((item) => typeof answers[item] !== "number").length;
+}
+
+/** SUS 0-100. A blank item counts as 3 (see the scoring sheet); null if the
+ * whole questionnaire is blank. */
 export function susScore(answers: Record<string, FormAnswer>): number | null {
-  let sum = 0;
-  for (let i = 1; i <= 10; i++) {
-    const value = answers[`sus${i}`];
-    if (typeof value !== "number") return null;
-    sum += i % 2 === 1 ? value - 1 : 5 - value;
-  }
+  if (susBlankCount(answers) === SUS_ITEMS.length) return null;
+  const sum = SUS_ITEMS.reduce((total, item, index) => {
+    const answer = answers[item];
+    const value = typeof answer === "number" ? answer : 3;
+    return total + (index % 2 === 0 ? value - 1 : 5 - value);
+  }, 0);
   return sum * 2.5;
 }
 

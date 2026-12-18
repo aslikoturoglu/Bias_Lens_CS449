@@ -62,10 +62,9 @@ export default function StudyDone({
             One more short test on {date}
           </h2>
           <p>
-            It takes about 8 minutes.{" "}
             {remote
-              ? "Save your personal link now; you will need it that day."
-              : "Scan this code with your own phone and keep the page, or copy the link."}
+              ? "It takes about 8 minutes. Save your personal link now; you will need it that day."
+              : "It takes about 8 minutes, in person on campus. Scan this code with your own phone and keep the page; you will open it that day."}
           </p>
           {qr && (
             <img
