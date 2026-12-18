@@ -1,20 +1,27 @@
 import type {
   CardResult,
   Contact,
+  Day7Access,
   Event,
+  FormResponse,
   ImportResult,
   JsonBackup,
   LensChallengeResult,
   NewCardResultInput,
   NewContactInput,
   NewEventInput,
+  NewFormResponseInput,
   NewLensChallengeResultInput,
   NewParticipantInput,
   NewQrTrialInput,
   NewSessionInput,
+  NewTestResponseInput,
   Participant,
   QrTrial,
+  RegisterParticipantInput,
   Session,
+  SyncStatus,
+  TestResponse,
 } from "./types.ts";
 
 export interface CardResultFilter {
@@ -34,6 +41,14 @@ export interface EventFilter {
  * talk to Dexie (or any future backend) directly — see CLAUDE.md.
  */
 export interface DataStore {
+  /** "remote" = the online database assigns IDs and receives a copy. */
+  readonly backend: "local" | "remote";
+
+  /** Assigns an ID, condition and set order, then stores the participant. */
+  registerParticipant(input: RegisterParticipantInput): Promise<Participant>;
+  /** Resolves a day-7 link, also on a phone that never saw the participant. */
+  openDay7(token: string): Promise<Day7Access | null>;
+
   createParticipant(input: NewParticipantInput): Promise<Participant>;
   getParticipant(id: string): Promise<Participant | undefined>;
   listParticipants(): Promise<Participant[]>;
@@ -69,6 +84,14 @@ export interface DataStore {
   listLensChallengeResults(
     filter?: CardResultFilter,
   ): Promise<LensChallengeResult[]>;
+
+  saveTestResponse(input: NewTestResponseInput): Promise<TestResponse>;
+  listTestResponses(participantId: string): Promise<TestResponse[]>;
+  saveFormResponse(input: NewFormResponseInput): Promise<FormResponse>;
+  listFormResponses(participantId: string): Promise<FormResponse[]>;
+
+  getSyncStatus(): SyncStatus;
+  subscribeSyncStatus(listener: () => void): () => void;
 
   exportParticipantsCsv(includeDemo: boolean): Promise<string>;
   exportCardResultsCsv(includeDemo: boolean): Promise<string>;

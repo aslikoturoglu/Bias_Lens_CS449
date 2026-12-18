@@ -5,6 +5,7 @@ const BASE_URL = "http://localhost:5174/Bias_Lens_CS449/";
 const RESPONSIVE_SPECS = [
   /responsive-flow\.spec\.ts/,
   /full-flow\.spec\.ts/,
+  /study-flow\.spec\.ts/,
 ];
 
 // Full responsive suite from BUILD_PROMPT.md §7/§10: the lens-challenge and

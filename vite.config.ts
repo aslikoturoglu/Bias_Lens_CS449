@@ -11,6 +11,20 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const useHttps = process.env.VITE_HTTPS === "1";
 
+  // A site built without these would open but fail at the first sign-up.
+  if (env.VITE_DATA_BACKEND === "remote") {
+    for (const name of [
+      "VITE_SUPABASE_URL",
+      "VITE_SUPABASE_PUBLISHABLE_KEY",
+      "VITE_ADMIN_PIN",
+    ]) {
+      if (!env[name]) throw new Error(`${name} must be set when VITE_DATA_BACKEND=remote`);
+    }
+    if (/^sb_secret_/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
+      throw new Error("VITE_SUPABASE_PUBLISHABLE_KEY holds a secret key. Use the publishable one.");
+    }
+  }
+
   return {
     base: env.VITE_BASE_PATH || "/Bias_Lens_CS449/",
     plugins: [

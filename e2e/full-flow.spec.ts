@@ -1,8 +1,8 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { openManualEntry } from "./helpers.ts";
+import { acceptConsent, openManualEntry, startDemo } from "./helpers.ts";
 
-test("full card flow via manual entry: register, scan, lens, mark, revise, compare, done", async ({
+test("full card flow via manual entry: scan, lens, mark, revise, compare, done", async ({
   page,
 }, testInfo) => {
   const screenshotDir = path.join("docs", "screenshots", testInfo.project.name);
@@ -26,19 +26,10 @@ test("full card flow via manual entry: register, scan, lens, mark, revise, compa
   await page.getByRole("link", { name: "Start new participant" }).click();
   await expect(page.getByLabel("Participant ID")).toHaveValue("P001");
   await page.getByLabel("Full name").fill("Playwright Flow");
-  for (const label of [
-    "I understand the tasks, foreseeable risks, data collection and intended use of my information.",
-    "I understand that my participation is voluntary and I may stop without penalty.",
-    "I confirm that I am at least 18 years old and voluntarily agree to participate in this study.",
-  ]) {
-    await page.getByLabel(label, { exact: false }).click();
-  }
-  await page
-    .getByLabel(/I have read or had explained to me the information/)
-    .click();
+  await acceptConsent(page);
   await snap("register");
-  await page.getByRole("button", { name: "Start" }).click();
 
+  await startDemo(page);
   await openManualEntry(page);
   await page.getByLabel("Scenario code").fill("S01");
   await snap("e2-scan");

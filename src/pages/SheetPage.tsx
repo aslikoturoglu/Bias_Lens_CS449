@@ -71,7 +71,6 @@ export default function SheetPage() {
         });
         void store.endSession(session.id, false);
       }
-      void store.updateParticipant(pid, { status: "completed" });
     },
     [pid, session, store],
   );
@@ -124,13 +123,14 @@ export default function SheetPage() {
           ✓
         </div>
         <p className="text-lg font-semibold text-slate-900">
-          Please hand the phone back to the facilitator.
+          Thank you. Next is a second short reading test.
         </p>
         <Link
-          to="/"
+          to={`/p/${pid}/study`}
+          replace
           className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
         >
-          Home
+          Continue
         </Link>
       </main>
     );

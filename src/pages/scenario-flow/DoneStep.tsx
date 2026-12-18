@@ -1,9 +1,11 @@
 export default function DoneStep({
+  onScreen,
   scenariosCompleted,
   lensesCompleted,
   onNextCard,
   onFinishSession,
 }: {
+  onScreen: boolean;
   scenariosCompleted: number;
   lensesCompleted: number;
   onNextCard: () => void;
@@ -20,7 +22,7 @@ export default function DoneStep({
         ✓
       </div>
       <p className="text-lg font-semibold text-slate-900">
-        Put the card in the Done box.
+        {onScreen ? "Card completed." : "Put the card in the Done box."}
       </p>
       <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-200">
         <div
@@ -54,7 +56,7 @@ export default function DoneStep({
             onClick={onFinishSession}
             className="min-h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
           >
-            Finish session
+            Finish the cards
           </button>
         )}
       </div>

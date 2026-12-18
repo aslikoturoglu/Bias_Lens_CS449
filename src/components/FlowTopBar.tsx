@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Modal from "./Modal.tsx";
+import SyncBadge from "./SyncBadge.tsx";
 
 export default function FlowTopBar({
   participantId,
@@ -17,8 +18,9 @@ export default function FlowTopBar({
   return (
     <div className="sticky top-0 z-10 flex flex-col gap-1 border-b border-slate-200 bg-white px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-semibold text-slate-900">
+        <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-slate-900">
           {participantId}
+          <SyncBadge />
         </span>
         <button
           type="button"

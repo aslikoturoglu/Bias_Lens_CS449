@@ -230,7 +230,7 @@ export default function ScenarioFlowPage() {
       logFlowEvent("session_end", { endedEarly: true });
     }
     await store.updateParticipant(pid, { status: "ended_early" });
-    navigate("/");
+    navigate(participant?.mode === "remote" ? "/ended" : "/");
   }
 
   async function handleFinishSession() {
@@ -239,8 +239,7 @@ export default function ScenarioFlowPage() {
       await store.endSession(session.id, false);
       logFlowEvent("session_end", { endedEarly: false });
     }
-    await store.updateParticipant(pid, { status: "completed" });
-    navigate(`/p/${pid}/summary`);
+    navigate(`/p/${pid}/summary`, { replace: true });
   }
 
   if (loading) {
@@ -285,6 +284,7 @@ export default function ScenarioFlowPage() {
           <LensStep
             scenario={scenario}
             lenses={lenses}
+            onScreen={participant.mode === "remote"}
             wrongCardMessage={wrongCardMessage}
             onLensResolved={handleLensResolved}
             onWrongCardType={handleWrongCardType}
@@ -331,6 +331,7 @@ export default function ScenarioFlowPage() {
 
         {step === "done" && (
           <DoneStep
+            onScreen={participant.mode === "remote"}
             scenariosCompleted={completedScenarioIds.length}
             lensesCompleted={completedLensIds.length}
             onNextCard={() => navigate(`/p/${pid}/scan`)}

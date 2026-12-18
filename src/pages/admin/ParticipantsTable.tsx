@@ -232,7 +232,7 @@ export default function ParticipantsTable({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Participants
+            Participants on this device
           </h2>
           <p className="text-sm text-slate-500">
             {filtered.length} participant{filtered.length === 1 ? "" : "s"} ·{" "}

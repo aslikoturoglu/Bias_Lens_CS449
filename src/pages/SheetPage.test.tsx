@@ -66,7 +66,7 @@ describe("SheetPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "I'm done reading" }));
 
     expect(
-      await screen.findByText("Please hand the phone back to the facilitator."),
+      await screen.findByText("Thank you. Next is a second short reading test."),
     ).toBeInTheDocument();
 
     const events = await store.listEvents({
@@ -76,8 +76,9 @@ describe("SheetPage", () => {
     const ended = events.find((e) => e.type === "sheet_ended");
     expect(ended?.payload).toMatchObject({ finishedEarly: true });
 
-    const participant = await store.getParticipant("P001");
-    expect(participant?.status).toBe("completed");
+    const [session] = await store.listSessionsByParticipant("P001");
+    expect(session.endedAt).toBeTruthy();
+    expect(session.endedEarly).toBe(false);
   });
 
   it("finishes automatically with finishedEarly: false once the 10 minutes run out", async () => {
@@ -92,7 +93,7 @@ describe("SheetPage", () => {
     });
 
     expect(
-      await screen.findByText("Please hand the phone back to the facilitator."),
+      await screen.findByText("Thank you. Next is a second short reading test."),
     ).toBeInTheDocument();
 
     const events = await store.listEvents({

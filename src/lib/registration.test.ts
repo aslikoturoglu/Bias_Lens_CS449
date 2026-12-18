@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  defaultConditionAfter,
+  conditionForParticipantNumber,
   formatParticipantId,
   isParticipantIdTaken,
   isValidParticipantIdFormat,
@@ -86,33 +86,28 @@ describe("isParticipantIdTaken", () => {
   });
 });
 
-describe("defaultConditionAfter", () => {
-  it("defaults to cards for the very first participant", () => {
-    expect(defaultConditionAfter([])).toBe("cards");
+describe("conditionForParticipantNumber", () => {
+  it("gives every condition both set orders equally often", () => {
+    const cells = new Map<string, number>();
+    for (let n = 1; n <= 24; n++) {
+      const order = setOrderForParticipantId(formatParticipantId(n));
+      const cell = `${conditionForParticipantNumber(n)} ${order}`;
+      cells.set(cell, (cells.get(cell) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(cells)).toEqual({
+      "cards A->B": 6,
+      "cards B->A": 6,
+      "sheet A->B": 6,
+      "sheet B->A": 6,
+    });
   });
 
-  it("alternates relative to the most recently created participant", () => {
-    expect(
-      defaultConditionAfter([
-        { condition: "cards", createdAt: "2026-01-01T00:00:00.000Z" },
-      ]),
-    ).toBe("sheet");
-
-    expect(
-      defaultConditionAfter([
-        { condition: "cards", createdAt: "2026-01-01T00:00:00.000Z" },
-        { condition: "sheet", createdAt: "2026-01-02T00:00:00.000Z" },
-      ]),
-    ).toBe("cards");
-  });
-
-  it("uses createdAt, not array order, to find the most recent participant", () => {
-    expect(
-      defaultConditionAfter([
-        { condition: "sheet", createdAt: "2026-01-02T00:00:00.000Z" },
-        { condition: "cards", createdAt: "2026-01-01T00:00:00.000Z" },
-      ]),
-    ).toBe("cards");
+  it("starts each number range at the beginning of a block", () => {
+    expect([1, 501, 901].map(conditionForParticipantNumber)).toEqual([
+      "cards",
+      "cards",
+      "cards",
+    ]);
   });
 });
 

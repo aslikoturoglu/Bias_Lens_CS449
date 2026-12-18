@@ -72,7 +72,7 @@ export default function SummaryPage() {
       >
         ✓
       </div>
-      <h1 className="text-xl font-bold text-slate-900">Thank you!</h1>
+      <h1 className="text-xl font-bold text-slate-900">Cards completed</h1>
       <p className="text-sm text-slate-700">
         <span aria-label={`Scenarios completed: ${results.length} of 8`}>
           Scenarios: {results.length}/8
@@ -87,8 +87,15 @@ export default function SummaryPage() {
         scenario cards.
       </p>
       <p className="text-sm text-slate-600">
-        Please hand the phone back to the facilitator.
+        Next is a second short reading test.
       </p>
+      <Link
+        to={`/p/${participant.id}/study`}
+        replace
+        className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+      >
+        Continue
+      </Link>
     </main>
   );
 }

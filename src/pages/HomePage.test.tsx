@@ -37,12 +37,12 @@ describe("HomePage", () => {
     await waitFor(() => expect(screen.getByText("P001")).toBeInTheDocument());
     expect(screen.getByRole("link", { name: /P001/ })).toHaveAttribute(
       "href",
-      "/p/P001/scan",
+      "/p/P001/study",
     );
-    expect(screen.getByText("Scenarios: 0/8")).toBeInTheDocument();
+    expect(screen.getByText("About you")).toBeInTheDocument();
   });
 
-  it("shows a sheet participant as done, and keeps a completed participant listed", async () => {
+  it("keeps a completed participant listed", async () => {
     const { store } = renderWithProviders(<HomePage />);
     await store.createParticipant({
       id: "P002",
@@ -61,12 +61,10 @@ describe("HomePage", () => {
     });
 
     renderWithProviders(<HomePage />, { store });
-    await waitFor(() =>
-      expect(screen.getByText("Information sheet: done")).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText("P002")).toBeInTheDocument());
     expect(screen.getByRole("link", { name: /P002/ })).toHaveAttribute(
       "href",
-      "/p/P002/sheet",
+      "/p/P002/study",
     );
   });
 

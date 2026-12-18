@@ -14,7 +14,9 @@ export type ParticipantStatus =
   | "in_progress"
   | "completed"
   | "ended_early";
-export type InputMethod = "qr" | "manual";
+/** "screen" = picked from the on-screen card list (remote participants). */
+export type InputMethod = "qr" | "manual" | "screen";
+export type StudyMode = "in_person" | "remote";
 export type Lighting = "normal" | "dim";
 
 export interface ConsentState {
@@ -33,6 +35,11 @@ export interface Participant extends BaseRecord {
   consent: ConsentState;
   status: ParticipantStatus;
   deviceId: string;
+  /** Missing on records created before remote participation existed. */
+  mode?: StudyMode;
+  /** Secret that links this participant to the online database and the
+   * day-7 form. Missing on offline demo participants. */
+  token?: string;
 }
 
 export type NewParticipantInput = Omit<
@@ -108,6 +115,76 @@ export type NewLensChallengeResultInput = Omit<
   keyof BaseRecord | "id" | "completedAt"
 >;
 
+export type TestPoint = "pre" | "post" | "day7";
+export type TestSetId = "A" | "B" | "C";
+
+/** Raw answer to one test text. Never scored on the device: the answer key
+ * is not part of the website. */
+export interface TestResponse extends BaseRecord {
+  id: string;
+  participantId: string;
+  testPoint: TestPoint;
+  setId: TestSetId;
+  itemId: string;
+  position: number;
+  /** null = the participant skipped this text. */
+  hasProblem: boolean | null;
+  lensId: string | null;
+  markedSentences: number[];
+  revisionText: string;
+  timeMs: number;
+  completedAt: string;
+}
+
+export type NewTestResponseInput = Omit<
+  TestResponse,
+  keyof BaseRecord | "id" | "completedAt"
+>;
+
+export type FormId = "info" | "sus" | "tlx";
+export type FormAnswer = string | number | null;
+
+export interface FormResponse extends BaseRecord {
+  id: string;
+  participantId: string;
+  form: FormId;
+  answers: Record<string, FormAnswer>;
+  timeMs: number;
+  completedAt: string;
+}
+
+export type NewFormResponseInput = Omit<
+  FormResponse,
+  keyof BaseRecord | "id" | "completedAt"
+>;
+
+export interface RegisterParticipantInput {
+  /** Created by the caller so a retry after a lost reply is recognised. */
+  token: string;
+  mode: StudyMode;
+  isDemo: boolean;
+  consent: ConsentState;
+  deviceId: string;
+  /** Needed by the online database for in-person and demo participants. */
+  facilitatorCode?: string;
+  /** Offline (local) backend only; the online database assigns both. */
+  id?: string;
+  condition?: Condition;
+}
+
+export interface Day7Access {
+  participant: Participant;
+  /** When the post-test was finished; null if it never was. */
+  postTestAt: string | null;
+  answeredItemIds: string[];
+}
+
+export interface SyncStatus {
+  /** local = no online database configured. */
+  state: "local" | "saved" | "syncing" | "waiting";
+  pending: number;
+}
+
 export type EventType =
   | "session_start"
   | "scenario_scanned"
@@ -163,6 +240,9 @@ export interface JsonBackup {
   events: Event[];
   qrTrials: QrTrial[];
   lensChallengeResults: LensChallengeResult[];
+  /** Missing in backups made before the tests moved into the app. */
+  testResponses?: TestResponse[];
+  formResponses?: FormResponse[];
 }
 
 export interface ImportResult {

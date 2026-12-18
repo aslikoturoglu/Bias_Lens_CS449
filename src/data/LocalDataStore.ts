@@ -1,23 +1,39 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { CardResultFilter, DataStore, EventFilter } from "./DataStore.ts";
 import { toCsv } from "./csv.ts";
+import { cardResultsCsv, eventsCsv, lensResultsCsv } from "./studyCsv.ts";
+import {
+  conditionForParticipantNumber,
+  formatParticipantId,
+  nextParticipantNumber,
+  parseParticipantId,
+  setOrderForParticipantId,
+} from "../lib/registration.ts";
 import type {
   CardResult,
   Contact,
+  Day7Access,
   Event,
+  FormResponse,
   ImportResult,
   JsonBackup,
   LensChallengeResult,
   NewCardResultInput,
   NewContactInput,
   NewEventInput,
+  NewFormResponseInput,
   NewLensChallengeResultInput,
   NewParticipantInput,
   NewQrTrialInput,
   NewSessionInput,
+  NewTestResponseInput,
   Participant,
+  ParticipantStatus,
   QrTrial,
+  RegisterParticipantInput,
   Session,
+  SyncStatus,
+  TestResponse,
 } from "./types.ts";
 
 const V1_STORES = {
@@ -29,6 +45,55 @@ const V1_STORES = {
   qrTrials: "id",
 };
 
+const V2_STORES = {
+  ...V1_STORES,
+  lensChallengeResults: "id, participantId, sessionId, lensId",
+};
+
+/** Tables whose rows belong to a participant and are copied online. Names
+ * (contacts) and QR trials are deliberately not in this list. */
+const SYNCED_TABLES = {
+  sessions: "session",
+  cardResults: "card_result",
+  lensChallengeResults: "lens_result",
+  events: "event",
+  testResponses: "test_response",
+  formResponses: "form_response",
+} as const;
+
+type SyncedTable = keyof typeof SYNCED_TABLES;
+export type RecordKind = (typeof SYNCED_TABLES)[SyncedTable];
+
+export interface UnsyncedRecord {
+  table: SyncedTable;
+  kind: RecordKind;
+  id: string;
+  updatedAt: string;
+  data: object;
+}
+
+export interface UnsyncedBatch {
+  participantId: string;
+  token: string;
+  /** Set when the participant row itself changed since the last sync. */
+  status: { value: ParticipantStatus; updatedAt: string } | null;
+  records: UnsyncedRecord[];
+}
+
+const LOCAL_SYNC_STATUS: SyncStatus = { state: "local", pending: 0 };
+
+const ALL_TABLES = [
+  "participants",
+  "contacts",
+  "sessions",
+  "cardResults",
+  "events",
+  "qrTrials",
+  "lensChallengeResults",
+  "testResponses",
+  "formResponses",
+];
+
 class BiasLensDB extends Dexie {
   participants!: EntityTable<Participant, "id">;
   contacts!: EntityTable<Contact, "participantId">;
@@ -37,15 +102,19 @@ class BiasLensDB extends Dexie {
   events!: EntityTable<Event, "id">;
   qrTrials!: EntityTable<QrTrial, "id">;
   lensChallengeResults!: EntityTable<LensChallengeResult, "id">;
+  testResponses!: EntityTable<TestResponse, "id">;
+  formResponses!: EntityTable<FormResponse, "id">;
 
   constructor(name: string) {
     super(name);
-    // v1 is kept as-is so Dexie can upgrade existing databases in place —
-    // v2 only adds a new store, so every v1 table's data is preserved.
+    // Older versions are kept as-is so Dexie can upgrade existing databases
+    // in place — v2 and v3 only add stores, so existing data is preserved.
     this.version(1).stores(V1_STORES);
-    this.version(2).stores({
-      ...V1_STORES,
-      lensChallengeResults: "id, participantId, sessionId, lensId",
+    this.version(2).stores(V2_STORES);
+    this.version(3).stores({
+      ...V2_STORES,
+      testResponses: "id, participantId, testPoint",
+      formResponses: "id, participantId, form",
     });
   }
 }
@@ -62,10 +131,132 @@ function withBaseFieldsCreated<T extends object>(
 }
 
 export class LocalDataStore implements DataStore {
+  readonly backend: "local" | "remote" = "local";
   private db: BiasLensDB;
 
   constructor(dbName = "bias-lens") {
     this.db = new BiasLensDB(dbName);
+  }
+
+  /** Called after every change to study data; the synced store overrides it. */
+  protected onWrite(): void {}
+
+  getSyncStatus(): SyncStatus {
+    return LOCAL_SYNC_STATUS;
+  }
+
+  subscribeSyncStatus(listener: () => void): () => void {
+    void listener;
+    return () => {};
+  }
+
+  async registerParticipant(
+    input: RegisterParticipantInput,
+  ): Promise<Participant> {
+    const firstNumber = input.isDemo ? 901 : input.mode === "remote" ? 501 : 1;
+    const ids = (await this.db.participants.toArray()).map((p) => p.id);
+    const id =
+      input.id ?? formatParticipantId(nextParticipantNumber(ids, firstNumber));
+    const number = parseParticipantId(id);
+    const setOrder = setOrderForParticipantId(id);
+    if (number === null || setOrder === null) {
+      throw new Error(`Invalid participant ID: ${id}`);
+    }
+    return this.createParticipant({
+      id,
+      condition: input.condition ?? conditionForParticipantNumber(number),
+      setOrder,
+      isDemo: input.isDemo,
+      consent: input.consent,
+      deviceId: input.deviceId,
+      mode: input.mode,
+      token: input.token,
+    });
+  }
+
+  async openDay7(token: string): Promise<Day7Access | null> {
+    const participant = await this.db.participants
+      .filter((p) => p.token === token)
+      .first();
+    if (!participant) return null;
+    const responses = await this.listTestResponses(participant.id);
+    const postTimes = responses
+      .filter((r) => r.testPoint === "post")
+      .map((r) => r.completedAt)
+      .sort();
+    return {
+      participant,
+      postTestAt: postTimes.at(-1) ?? null,
+      answeredItemIds: responses
+        .filter((r) => r.testPoint === "day7")
+        .map((r) => r.itemId),
+    };
+  }
+
+  /** Stores a participant that already exists online, without re-sending it. */
+  protected async adoptParticipant(participant: Participant): Promise<void> {
+    const existing = await this.db.participants.get(participant.id);
+    if (!existing) {
+      await this.db.participants.add({ ...participant, syncedAt: nowIso() });
+    }
+  }
+
+  /** Everything not yet copied online, grouped by participant. Participants
+   * without a token (offline demos) have nowhere to go and are left out. */
+  async collectUnsynced(): Promise<UnsyncedBatch[]> {
+    const batches: UnsyncedBatch[] = [];
+    for (const p of await this.db.participants.toArray()) {
+      if (!p.token) continue;
+      const records: UnsyncedRecord[] = [];
+      for (const table of Object.keys(SYNCED_TABLES) as SyncedTable[]) {
+        const rows = await this.db
+          .table(table)
+          .where("participantId")
+          .equals(p.id)
+          .filter((row) => row.syncedAt === null)
+          .toArray();
+        for (const row of rows) {
+          const data = { ...row };
+          delete data.syncedAt;
+          records.push({
+            table,
+            kind: SYNCED_TABLES[table],
+            id: data.id,
+            updatedAt: data.updatedAt,
+            data,
+          });
+        }
+      }
+      const status =
+        p.syncedAt === null ? { value: p.status, updatedAt: p.updatedAt } : null;
+      if (records.length > 0 || status) {
+        batches.push({ participantId: p.id, token: p.token, status, records });
+      }
+    }
+    return batches;
+  }
+
+  /** A row that changed again while it was being sent stays unsynced. */
+  async markSynced(batch: UnsyncedBatch): Promise<void> {
+    const syncedAt = nowIso();
+    await this.db.transaction("rw", ALL_TABLES, async () => {
+      for (const { table, id, updatedAt } of batch.records) {
+        await this.db
+          .table(table)
+          .where("id")
+          .equals(id)
+          .filter((row) => row.updatedAt === updatedAt)
+          .modify({ syncedAt });
+      }
+      if (batch.status) {
+        const { updatedAt } = batch.status;
+        await this.db.participants
+          .where("id")
+          .equals(batch.participantId)
+          .filter((p) => p.updatedAt === updatedAt)
+          .modify({ syncedAt });
+      }
+    });
   }
 
   async createParticipant(input: NewParticipantInput): Promise<Participant> {
@@ -74,6 +265,7 @@ export class LocalDataStore implements DataStore {
       status: input.status ?? "registered",
     });
     await this.db.participants.add(participant);
+    this.onWrite();
     return participant;
   }
 
@@ -92,20 +284,15 @@ export class LocalDataStore implements DataStore {
     await this.db.participants.update(id, {
       ...patch,
       updatedAt: nowIso(),
+      syncedAt: null,
     });
+    this.onWrite();
   }
 
   async deleteParticipant(id: string): Promise<void> {
     await this.db.transaction(
       "rw",
-      [
-        "participants",
-        "contacts",
-        "sessions",
-        "cardResults",
-        "events",
-        "lensChallengeResults",
-      ],
+      ALL_TABLES,
       async () => {
         await this.db.participants.delete(id);
         await this.db.contacts.delete(id);
@@ -116,8 +303,11 @@ export class LocalDataStore implements DataStore {
           .where("participantId")
           .equals(id)
           .delete();
+        await this.db.testResponses.where("participantId").equals(id).delete();
+        await this.db.formResponses.where("participantId").equals(id).delete();
       },
     );
+    this.onWrite();
   }
 
   async upsertContact(input: NewContactInput): Promise<Contact> {
@@ -146,6 +336,7 @@ export class LocalDataStore implements DataStore {
       endedEarly: false,
     });
     await this.db.sessions.add(session);
+    this.onWrite();
     return session;
   }
 
@@ -154,7 +345,9 @@ export class LocalDataStore implements DataStore {
       endedAt: nowIso(),
       endedEarly,
       updatedAt: nowIso(),
+      syncedAt: null,
     });
+    this.onWrite();
   }
 
   async getSession(id: string): Promise<Session | undefined> {
@@ -176,6 +369,7 @@ export class LocalDataStore implements DataStore {
       at: nowIso(),
     });
     await this.db.events.add(event);
+    this.onWrite();
     return event;
   }
 
@@ -200,6 +394,7 @@ export class LocalDataStore implements DataStore {
       completedAt: nowIso(),
     });
     await this.db.cardResults.add(result);
+    this.onWrite();
     return result;
   }
 
@@ -241,6 +436,7 @@ export class LocalDataStore implements DataStore {
       completedAt: nowIso(),
     });
     await this.db.lensChallengeResults.add(result);
+    this.onWrite();
     return result;
   }
 
@@ -255,6 +451,42 @@ export class LocalDataStore implements DataStore {
       results = await this.excludeDemoParticipants(results, (r) => r.participantId);
     }
     return results;
+  }
+
+  async saveTestResponse(input: NewTestResponseInput): Promise<TestResponse> {
+    const response: TestResponse = withBaseFieldsCreated({
+      ...input,
+      id: crypto.randomUUID(),
+      completedAt: nowIso(),
+    });
+    await this.db.testResponses.add(response);
+    this.onWrite();
+    return response;
+  }
+
+  async listTestResponses(participantId: string): Promise<TestResponse[]> {
+    return this.db.testResponses
+      .where("participantId")
+      .equals(participantId)
+      .toArray();
+  }
+
+  async saveFormResponse(input: NewFormResponseInput): Promise<FormResponse> {
+    const response: FormResponse = withBaseFieldsCreated({
+      ...input,
+      id: crypto.randomUUID(),
+      completedAt: nowIso(),
+    });
+    await this.db.formResponses.add(response);
+    this.onWrite();
+    return response;
+  }
+
+  async listFormResponses(participantId: string): Promise<FormResponse[]> {
+    return this.db.formResponses
+      .where("participantId")
+      .equals(participantId)
+      .toArray();
   }
 
   async exportParticipantsCsv(includeDemo: boolean): Promise<string> {
@@ -290,46 +522,7 @@ export class LocalDataStore implements DataStore {
       includeDemo,
       (r) => r.participantId,
     );
-    return toCsv(
-      [
-        "participantId",
-        "sessionId",
-        "scenarioId",
-        "lensChosen",
-        "lensCorrect",
-        "scenarioInputMethod",
-        "lensInputMethod",
-        "markedSentences",
-        "intendedSentences",
-        "hits",
-        "falseAlarms",
-        "misses",
-        "revisionText",
-        "strategyText",
-        "strategyQuality",
-        "totalMs",
-        "completedAt",
-      ],
-      results.map((r) => [
-        r.participantId,
-        r.sessionId,
-        r.scenarioId,
-        r.lensChosen,
-        r.lensCorrect,
-        r.scenarioInputMethod,
-        r.lensInputMethod,
-        r.markedSentences.join(";"),
-        r.intendedSentences.join(";"),
-        r.hits,
-        r.falseAlarms,
-        r.misses,
-        r.revisionText,
-        r.strategyText,
-        r.strategyQuality,
-        r.totalMs,
-        r.completedAt,
-      ]),
-    );
+    return cardResultsCsv(results);
   }
 
   async exportEventsCsv(includeDemo: boolean): Promise<string> {
@@ -338,28 +531,7 @@ export class LocalDataStore implements DataStore {
       includeDemo,
       (e) => e.participantId,
     );
-    return toCsv(
-      [
-        "participantId",
-        "sessionId",
-        "scenarioId",
-        "type",
-        "inputMethod",
-        "payload",
-        "at",
-        "msSinceSessionStart",
-      ],
-      events.map((e) => [
-        e.participantId,
-        e.sessionId,
-        e.scenarioId,
-        e.type,
-        e.inputMethod,
-        JSON.stringify(e.payload),
-        e.at,
-        e.msSinceSessionStart,
-      ]),
-    );
+    return eventsCsv(events);
   }
 
   async exportContactsCsv(): Promise<string> {
@@ -392,34 +564,7 @@ export class LocalDataStore implements DataStore {
       includeDemo,
       (r) => r.participantId,
     );
-    return toCsv(
-      [
-        "participantId",
-        "sessionId",
-        "lensId",
-        "optionOrder",
-        "chosenOptionId",
-        "chosenCategory",
-        "correct",
-        "timeToAnswerMs",
-        "inputMethod",
-        "isRepeat",
-        "completedAt",
-      ],
-      results.map((r) => [
-        r.participantId,
-        r.sessionId,
-        r.lensId,
-        r.optionOrder.join(";"),
-        r.chosenOptionId,
-        r.chosenCategory,
-        r.correct,
-        r.timeToAnswerMs,
-        r.inputMethod,
-        r.isRepeat,
-        r.completedAt,
-      ]),
-    );
+    return lensResultsCsv(results);
   }
 
   async exportJsonBackup(): Promise<JsonBackup> {
@@ -431,6 +576,8 @@ export class LocalDataStore implements DataStore {
       events,
       qrTrials,
       lensChallengeResults,
+      testResponses,
+      formResponses,
     ] = await Promise.all([
       this.db.participants.toArray(),
       this.db.contacts.toArray(),
@@ -439,6 +586,8 @@ export class LocalDataStore implements DataStore {
       this.db.events.toArray(),
       this.db.qrTrials.toArray(),
       this.db.lensChallengeResults.toArray(),
+      this.db.testResponses.toArray(),
+      this.db.formResponses.toArray(),
     ]);
     return {
       exportedAt: nowIso(),
@@ -450,6 +599,8 @@ export class LocalDataStore implements DataStore {
       events,
       qrTrials,
       lensChallengeResults,
+      testResponses,
+      formResponses,
     };
   }
 
@@ -475,15 +626,7 @@ export class LocalDataStore implements DataStore {
 
     await this.db.transaction(
       "rw",
-      [
-        "participants",
-        "contacts",
-        "sessions",
-        "cardResults",
-        "events",
-        "qrTrials",
-        "lensChallengeResults",
-      ],
+      ALL_TABLES,
       async () => {
         await mergeTable<Participant>(this.db.participants, backup.participants, (p) => p.id);
         await mergeTable<Contact>(this.db.contacts, backup.contacts, (c) => c.participantId);
@@ -497,8 +640,19 @@ export class LocalDataStore implements DataStore {
           backup.lensChallengeResults ?? [],
           (r) => r.id,
         );
+        await mergeTable<TestResponse>(
+          this.db.testResponses,
+          backup.testResponses ?? [],
+          (r) => r.id,
+        );
+        await mergeTable<FormResponse>(
+          this.db.formResponses,
+          backup.formResponses ?? [],
+          (r) => r.id,
+        );
       },
     );
+    this.onWrite();
 
     return { imported, skipped };
   }
@@ -506,15 +660,7 @@ export class LocalDataStore implements DataStore {
   async resetAllData(): Promise<void> {
     await this.db.transaction(
       "rw",
-      [
-        "participants",
-        "contacts",
-        "sessions",
-        "cardResults",
-        "events",
-        "qrTrials",
-        "lensChallengeResults",
-      ],
+      ALL_TABLES,
       async () => {
         await this.db.participants.clear();
         await this.db.contacts.clear();
@@ -523,8 +669,11 @@ export class LocalDataStore implements DataStore {
         await this.db.events.clear();
         await this.db.qrTrials.clear();
         await this.db.lensChallengeResults.clear();
+        await this.db.testResponses.clear();
+        await this.db.formResponses.clear();
       },
     );
+    this.onWrite();
   }
 
   private async filterDemo<T>(

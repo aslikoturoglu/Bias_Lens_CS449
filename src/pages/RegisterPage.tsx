@@ -1,51 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import ConsentFormViewer from "../components/ConsentFormViewer.tsx";
-import Modal from "../components/Modal.tsx";
+import CenterMessage from "../components/CenterMessage.tsx";
+import ConsentChecklist, {
+  type ConsentAnswers,
+} from "../components/ConsentChecklist.tsx";
 import { useDataStore } from "../data/context.tsx";
+import { CloudError } from "../data/cloudApi.ts";
 import { getDeviceId } from "../data/deviceId.ts";
 import type { Condition, Participant } from "../data/types.ts";
 import {
-  defaultConditionAfter,
+  conditionForParticipantNumber,
   formatParticipantId,
   isValidParticipantIdFormat,
   nextParticipantNumber,
   normalizeParticipantIdInput,
+  parseParticipantId,
   setOrderForParticipantId,
   validateFullName,
 } from "../lib/registration.ts";
+import { registrationErrorText } from "../lib/registrationError.ts";
+import { getFacilitatorCode, setFacilitatorCode } from "../lib/settings.ts";
+import { PRIMARY_BUTTON, TEXT_INPUT } from "../lib/ui.ts";
 
-function resumeHref(participant: Participant): string {
-  return participant.condition === "cards"
-    ? `/p/${participant.id}/scan`
-    : `/p/${participant.id}/sheet`;
-}
-
-const CONSENT_ITEMS = [
-  {
-    key: "informed",
-    label:
-      "I have read or had explained to me the information above and had the opportunity to ask questions.",
-    showReadLink: true,
-  },
-  {
-    key: "risksData",
-    label:
-      "I understand the tasks, foreseeable risks, data collection and intended use of my information.",
-  },
-  {
-    key: "voluntary",
-    label:
-      "I understand that my participation is voluntary and I may stop without penalty.",
-  },
-  {
-    key: "adult",
-    label:
-      "I confirm that I am at least 18 years old and voluntarily agree to participate in this study.",
-  },
-] as const;
-
-type ConsentKey = (typeof CONSENT_ITEMS)[number]["key"];
+const CONDITIONS: { value: Condition; label: string }[] = [
+  { value: "cards", label: "Cards (Bias Lens)" },
+  { value: "sheet", label: "Information sheet" },
+];
 
 function conditionOptionClass(selected: boolean): string {
   return `flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md border px-3 text-center text-sm font-medium ${
@@ -58,9 +38,11 @@ function conditionOptionClass(selected: boolean): string {
 export default function RegisterPage() {
   const store = useDataStore();
   const navigate = useNavigate();
+  // With the online database, the database picks the ID and the condition.
+  const online = store.backend === "remote";
 
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [existingParticipants, setExistingParticipants] = useState<Participant[]>(
     [],
   );
@@ -68,16 +50,18 @@ export default function RegisterPage() {
     Map<string, string>
   >(new Map());
 
+  const [token] = useState(() => crypto.randomUUID());
   const [fullName, setFullName] = useState("");
+  const [code, setCode] = useState(getFacilitatorCode);
+  const [askCode, setAskCode] = useState(() => getFacilitatorCode() === "");
   const [participantIdInput, setParticipantIdInput] = useState("");
-  const [condition, setCondition] = useState<Condition>("cards");
-  const [consent, setConsent] = useState<Record<ConsentKey, boolean>>({
+  const [chosenCondition, setChosenCondition] = useState<Condition | null>(null);
+  const [consent, setConsent] = useState<ConsentAnswers>({
     informed: false,
     risksData: false,
     voluntary: false,
     adult: false,
   });
-  const [showConsentModal, setShowConsentModal] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -87,18 +71,20 @@ export default function RegisterPage() {
     Promise.all([store.listParticipants(), store.listContacts()])
       .then(([participants, contacts]) => {
         if (cancelled) return;
-        const ids = participants.map((p) => p.id);
         setExistingParticipants(participants);
         setNamesByParticipantId(
           new Map(contacts.map((c) => [c.participantId, c.fullName])),
         );
-        setParticipantIdInput(formatParticipantId(nextParticipantNumber(ids)));
-        setCondition(defaultConditionAfter(participants));
+        setParticipantIdInput(
+          formatParticipantId(
+            nextParticipantNumber(participants.map((p) => p.id)),
+          ),
+        );
         setLoading(false);
       })
       .catch(() => {
         if (!cancelled) {
-          setLoadError("Could not load existing participants.");
+          setLoadError(true);
           setLoading(false);
         }
       });
@@ -109,9 +95,13 @@ export default function RegisterPage() {
 
   const normalizedId = normalizeParticipantIdInput(participantIdInput);
   const idFormatValid = isValidParticipantIdFormat(normalizedId);
-  const existingParticipant = idFormatValid
-    ? existingParticipants.find((p) => p.id === normalizedId)
-    : undefined;
+  const condition =
+    chosenCondition ??
+    conditionForParticipantNumber(parseParticipantId(normalizedId) ?? 1);
+  const existingParticipant =
+    !online && idFormatValid
+      ? existingParticipants.find((p) => p.id === normalizedId)
+      : undefined;
   const trimmedName = fullName.trim();
   const existingName = existingParticipant
     ? namesByParticipantId.get(existingParticipant.id)
@@ -124,21 +114,24 @@ export default function RegisterPage() {
   const idTakenByOther = !!existingParticipant && !nameMatchesExisting;
   const setOrder = idFormatValid ? setOrderForParticipantId(normalizedId) : null;
   const nameError = validateFullName(fullName);
-  const idError = !idFormatValid
-    ? "Use the format P + 3 digits, e.g. P007."
-    : idTakenByOther
-      ? "This participant ID is already used by a different name on this device."
-      : null;
-  const allConsentChecked = CONSENT_ITEMS.every((item) => consent[item.key]);
+  const idError = online
+    ? null
+    : !idFormatValid
+      ? "Use the format P + 3 digits, e.g. P007."
+      : idTakenByOther
+        ? "This participant ID is already used by a different name on this device."
+        : null;
+  const codeError =
+    online && code.trim() === "" ? "Enter the registration code." : null;
   const canSubmit =
-    !loading &&
     !submitting &&
     !nameMatchesExisting &&
     !nameError &&
     !idError &&
-    allConsentChecked;
+    !codeError &&
+    Object.values(consent).every(Boolean);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setShowErrors(true);
     if (!canSubmit) return;
@@ -146,52 +139,45 @@ export default function RegisterPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const at = new Date().toISOString();
-      await store.createParticipant({
-        id: normalizedId,
-        condition,
-        setOrder: setOrder ?? "A->B",
+      const participant = await store.registerParticipant({
+        token,
+        mode: "in_person",
         isDemo: false,
         deviceId: getDeviceId(),
-        consent: { ...consent, at },
+        consent: { ...consent, at: new Date().toISOString() },
+        ...(online
+          ? { facilitatorCode: code.trim() }
+          : { id: normalizedId, condition }),
       });
+      if (online) setFacilitatorCode(code);
       await store.upsertContact({
-        participantId: normalizedId,
-        fullName: fullName.trim(),
+        participantId: participant.id,
+        fullName: trimmedName,
       });
-      navigate(
-        condition === "cards"
-          ? `/p/${normalizedId}/scan`
-          : `/p/${normalizedId}/sheet`,
-      );
-    } catch {
-      setSubmitError(
-        "Could not save this participant. Please try again.",
-      );
+      navigate(`/p/${participant.id}/study`);
+    } catch (error) {
+      if (error instanceof CloudError && error.code === "invalid_code") {
+        setAskCode(true);
+      }
+      setSubmitError(registrationErrorText(error));
       setSubmitting(false);
     }
   }
 
-  if (loading) {
-    return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-[720px] items-center justify-center px-4">
-        <p className="text-sm text-slate-500">Loading…</p>
-      </main>
-    );
-  }
+  if (loading) return <CenterMessage>Loading…</CenterMessage>;
 
   if (loadError) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col items-center justify-center gap-3 px-4 text-center">
-        <p className="text-sm text-slate-700">{loadError}</p>
+      <CenterMessage>
+        <p>Could not load existing participants.</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white"
+          className={PRIMARY_BUTTON}
         >
           Reload
         </button>
-      </main>
+      </CenterMessage>
     );
   }
 
@@ -201,7 +187,29 @@ export default function RegisterPage() {
         New participant
       </h1>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="flex flex-col gap-5"
+      >
+        {online && askCode && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="code" className="text-sm font-medium text-slate-900">
+              Registration code (facilitator)
+            </label>
+            <input
+              id="code"
+              type="password"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className={TEXT_INPUT}
+              autoComplete="off"
+            />
+            {showErrors && codeError && (
+              <p className="text-sm text-red-700">{codeError}</p>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-col gap-1.5">
           <label htmlFor="fullName" className="text-sm font-medium text-slate-900">
             Full name
@@ -211,39 +219,46 @@ export default function RegisterPage() {
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="min-h-11 rounded-md border border-slate-300 px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            className={TEXT_INPUT}
             autoComplete="off"
           />
+          {online && (
+            <p className="text-sm text-slate-500">
+              The name stays on this phone. It is not sent to the database.
+            </p>
+          )}
           {showErrors && nameError && (
             <p className="text-sm text-red-700">{nameError}</p>
           )}
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="participantId"
-            className="text-sm font-medium text-slate-900"
-          >
-            Participant ID
-          </label>
-          <input
-            id="participantId"
-            type="text"
-            value={participantIdInput}
-            onChange={(e) => setParticipantIdInput(e.target.value)}
-            className="min-h-11 w-32 rounded-md border border-slate-300 px-3 text-xl font-bold tracking-wide focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-            autoComplete="off"
-          />
-          {showErrors && idError && (
-            <p className="text-sm text-red-700">{idError}</p>
-          )}
-          <p className="text-sm text-slate-500">
-            Set order:{" "}
-            <span className="font-medium text-slate-700">
-              {setOrder ?? "—"}
-            </span>
-          </p>
-        </div>
+        {!online && (
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="participantId"
+              className="text-sm font-medium text-slate-900"
+            >
+              Participant ID
+            </label>
+            <input
+              id="participantId"
+              type="text"
+              value={participantIdInput}
+              onChange={(e) => setParticipantIdInput(e.target.value)}
+              className="min-h-11 w-32 rounded-md border border-slate-300 px-3 text-xl font-bold tracking-wide focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              autoComplete="off"
+            />
+            {showErrors && idError && (
+              <p className="text-sm text-red-700">{idError}</p>
+            )}
+            <p className="text-sm text-slate-500">
+              Set order:{" "}
+              <span className="font-medium text-slate-700">
+                {setOrder ?? "—"}
+              </span>
+            </p>
+          </div>
+        )}
 
         {nameMatchesExisting && existingParticipant ? (
           <div className="flex flex-col gap-3 rounded-md border border-sky-300 bg-sky-50 p-3">
@@ -253,113 +268,58 @@ export default function RegisterPage() {
             </p>
             <button
               type="button"
-              onClick={() => navigate(resumeHref(existingParticipant))}
-              className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              onClick={() => navigate(`/p/${existingParticipant.id}/study`)}
+              className={PRIMARY_BUTTON}
             >
               Continue {existingParticipant.id}
             </button>
           </div>
         ) : (
           <>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-slate-900">
-                Condition
-              </span>
-              <div className="flex gap-3">
-                <label className={conditionOptionClass(condition === "cards")}>
-                  <input
-                    type="radio"
-                    name="condition"
-                    value="cards"
-                    checked={condition === "cards"}
-                    onChange={() => setCondition("cards")}
-                    className="sr-only"
-                  />
-                  Cards (Bias Lens)
-                </label>
-                <label className={conditionOptionClass(condition === "sheet")}>
-                  <input
-                    type="radio"
-                    name="condition"
-                    value="sheet"
-                    checked={condition === "sheet"}
-                    onChange={() => setCondition("sheet")}
-                    className="sr-only"
-                  />
-                  Information sheet
-                </label>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-slate-900">
-                Consent
-              </span>
-              {CONSENT_ITEMS.map((item) => (
-                <div
-                  key={item.key}
-                  className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-200 p-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <input
-                      id={`consent-${item.key}`}
-                      type="checkbox"
-                      checked={consent[item.key]}
-                      onChange={(e) =>
-                        setConsent((prev) => ({
-                          ...prev,
-                          [item.key]: e.target.checked,
-                        }))
-                      }
-                      className="mt-0.5 h-5 w-5 shrink-0"
-                    />
+            {!online && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-900">
+                  Condition
+                </span>
+                <div className="flex gap-3">
+                  {CONDITIONS.map(({ value, label }) => (
                     <label
-                      htmlFor={`consent-${item.key}`}
-                      className="text-sm text-slate-700"
+                      key={value}
+                      className={conditionOptionClass(condition === value)}
                     >
-                      {item.label}
+                      <input
+                        type="radio"
+                        name="condition"
+                        value={value}
+                        checked={condition === value}
+                        onChange={() => setChosenCondition(value)}
+                        className="sr-only"
+                      />
+                      {label}
                     </label>
-                  </div>
-                  {"showReadLink" in item && item.showReadLink && (
-                    <button
-                      type="button"
-                      onClick={() => setShowConsentModal(true)}
-                      className="ml-8 min-h-11 w-fit text-left text-sm font-semibold text-sky-700 underline underline-offset-2"
-                    >
-                      Read the full consent form
-                    </button>
-                  )}
+                  ))}
                 </div>
-              ))}
-              {showErrors && !allConsentChecked && (
-                <p className="text-sm text-red-700">
-                  All four consent items must be checked.
-                </p>
-              )}
-            </div>
-
-            {submitError && (
-              <p className="text-sm text-red-700">{submitError}</p>
+              </div>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-            >
+            <ConsentChecklist
+              value={consent}
+              onChange={setConsent}
+              showError={showErrors}
+            />
+
+            {submitError && (
+              <p role="alert" className="text-sm text-red-700">
+                {submitError}
+              </p>
+            )}
+
+            <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
               {submitting ? "Starting…" : "Start"}
             </button>
           </>
         )}
       </form>
-
-      <Modal
-        open={showConsentModal}
-        onClose={() => setShowConsentModal(false)}
-        title="Informed consent form"
-      >
-        <ConsentFormViewer />
-      </Modal>
     </main>
   );
 }

@@ -194,7 +194,7 @@ export default function LensChallengePage() {
     if (!pid) return;
     if (session) await store.endSession(session.id, true);
     await store.updateParticipant(pid, { status: "ended_early" });
-    navigate("/");
+    navigate(participant?.mode === "remote" ? "/ended" : "/");
   }
 
   return (
@@ -318,14 +318,15 @@ export default function LensChallengePage() {
               ✓
             </div>
             <p className="text-lg font-semibold text-slate-900">
-              Put the lens card back on the table — you will use it again for
-              the scenario cards.
+              {participant.mode === "remote"
+                ? "Lens completed. You will use this lens again for the scenario cards."
+                : "Put the lens card back on the table — you will use it again for the scenario cards."}
             </p>
             <Link
               to={`/p/${pid}/scan`}
               className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
             >
-              Scan next card
+              {participant.mode === "remote" ? "Next card" : "Scan next card"}
             </Link>
           </div>
         )}

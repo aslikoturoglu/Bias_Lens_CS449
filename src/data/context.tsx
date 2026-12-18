@@ -1,15 +1,23 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { DataStore } from "./DataStore.ts";
 import { LocalDataStore } from "./LocalDataStore.ts";
-import { RemoteDataStore } from "./RemoteDataStore.ts";
+import { SupabaseCloudApi } from "./cloudApi.ts";
+import { SyncedDataStore } from "./SyncedDataStore.ts";
 
 let defaultStore: DataStore | null = null;
 
 function getDefaultStore(): DataStore {
   if (!defaultStore) {
-    const backend = import.meta.env.VITE_DATA_BACKEND || "local";
-    defaultStore =
-      backend === "remote" ? new RemoteDataStore() : new LocalDataStore();
+    if (import.meta.env.VITE_DATA_BACKEND === "remote") {
+      const url = import.meta.env.VITE_SUPABASE_URL;
+      const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      if (!url || !key) {
+        throw new Error("The online database address or key is missing.");
+      }
+      defaultStore = new SyncedDataStore(new SupabaseCloudApi(url, key));
+    } else {
+      defaultStore = new LocalDataStore();
+    }
   }
   return defaultStore;
 }

@@ -4,7 +4,7 @@ import FlowTopBar from "../components/FlowTopBar.tsx";
 import Modal from "../components/Modal.tsx";
 import ProgressStrips from "../components/ProgressStrips.tsx";
 import QrScannerView, { type CameraStatus } from "../components/QrScannerView.tsx";
-import { getScenario, lenses } from "../content/scenarios.ts";
+import { getScenario, lenses, scenarios } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { InputMethod, Participant } from "../data/types.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
@@ -19,6 +19,35 @@ const ERROR_STATUSES: CameraStatus[] = [
   "insecure",
   "error",
 ];
+
+function LensButtons({
+  completedIds,
+  onPick,
+}: {
+  completedIds: string[];
+  onPick: (lensId: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {lenses.map((lens) => (
+        <button
+          key={lens.id}
+          type="button"
+          onClick={() => onPick(lens.id)}
+          style={{
+            backgroundColor: lens.color,
+            color: lens.textOnColor ?? "#0B1026",
+          }}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-semibold"
+        >
+          <span aria-hidden="true">{lens.symbol}</span>
+          {lens.name}
+          {completedIds.includes(lens.id) && <span aria-label="done">✓</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function ScanScenarioPage() {
   const { pid } = useParams<{ pid: string }>();
@@ -212,7 +241,7 @@ export default function ScanScenarioPage() {
       });
     }
     await store.updateParticipant(pid, { status: "ended_early" });
-    navigate("/");
+    navigate(participant?.mode === "remote" ? "/ended" : "/");
   }
 
   if (participantLoading) {
@@ -239,6 +268,7 @@ export default function ScanScenarioPage() {
     );
   }
 
+  const onScreen = participant.mode === "remote";
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <FlowTopBar
@@ -247,6 +277,41 @@ export default function ScanScenarioPage() {
         lensesCompleted={Math.min(completedLensIds.length, 4)}
         onConfirmEnd={() => void handleEndSession()}
       />
+      {onScreen ? (
+        <main className="mx-auto flex w-full min-h-0 max-w-[720px] flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <h1 className="text-xl font-bold text-slate-900">Pick a card</h1>
+          <p className="text-sm text-slate-700">
+            Complete all 4 lens cards and all 8 scenario cards, in any order.
+            Starting with the lens cards makes the scenarios easier.
+          </p>
+          <h2 className="text-sm font-semibold text-slate-900">Lens cards</h2>
+          <LensButtons
+            completedIds={completedLensIds}
+            onPick={(id) => handleResolvedCode(id, "screen")}
+          />
+          <h2 className="text-sm font-semibold text-slate-900">
+            Scenario cards
+          </h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {scenarios.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => handleResolvedCode(s.id, "screen")}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-slate-300 px-3 py-2 text-left text-sm font-medium text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                >
+                  <span>
+                    {s.id} · {s.title}
+                  </span>
+                  {completedScenarioIds.includes(s.id) && (
+                    <span className="text-emerald-700">✓ Done</span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </main>
+      ) : (
       <main className="mx-auto flex w-full min-h-0 max-w-[720px] flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <h1 className="text-xl font-bold text-slate-900">
           Scan a scenario card or a lens card
@@ -304,28 +369,16 @@ export default function ScanScenarioPage() {
                 <p className="text-sm font-medium text-slate-900">
                   Or start a lens challenge
                 </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {lenses.map((lens) => (
-                    <button
-                      key={lens.id}
-                      type="button"
-                      onClick={() => handleResolvedCode(lens.id, "manual")}
-                      style={{
-                        backgroundColor: lens.color,
-                        color: lens.textOnColor ?? "#0B1026",
-                      }}
-                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-semibold"
-                    >
-                      <span aria-hidden="true">{lens.symbol}</span>
-                      {lens.name}
-                    </button>
-                  ))}
-                </div>
+                <LensButtons
+                  completedIds={[]}
+                  onPick={(id) => handleResolvedCode(id, "manual")}
+                />
               </div>
             </>
           )}
         </div>
       </main>
+      )}
 
       <ProgressStrips
         completedScenarioIds={completedScenarioIds}

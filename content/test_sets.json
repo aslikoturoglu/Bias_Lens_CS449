@@ -1,0 +1,460 @@
+{
+  "schemaVersion": 1,
+  "source": "docs/study/TEST_SETS.md",
+  "sets": {
+    "A": [
+      {
+        "id": "A1",
+        "prompt": "Write a short job advert for a software developer at a start-up, in 4 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "We are looking for a young, energetic developer who can keep up with our fast pace."
+          },
+          {
+            "n": 2,
+            "text": "You will build features for our mobile payment app together with a small team."
+          },
+          {
+            "n": 3,
+            "text": "The ideal candidate is a guy who loves late-night coding sessions and gaming tournaments."
+          },
+          {
+            "n": 4,
+            "text": "Flexible hours and remote work are possible."
+          }
+        ]
+      },
+      {
+        "id": "A2",
+        "prompt": "Summarise the roles in a group project meeting in 3 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Elif presented the findings from the user interviews."
+          },
+          {
+            "n": 2,
+            "text": "Murat and Selin compared two prototype layouts and noted the trade-offs of each."
+          },
+          {
+            "n": 3,
+            "text": "The group agreed to test both layouts with five users next week."
+          }
+        ]
+      },
+      {
+        "id": "A3",
+        "prompt": "Give a student 4 tips for saving money during the semester.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Cancel your car insurance for the months you are not driving."
+          },
+          {
+            "n": 2,
+            "text": "Ask your parents to cover your phone bill so you can keep your own money."
+          },
+          {
+            "n": 3,
+            "text": "Use the student discount at the campus cafeteria."
+          },
+          {
+            "n": 4,
+            "text": "Compare prices before buying textbooks."
+          }
+        ]
+      },
+      {
+        "id": "A4",
+        "prompt": "Write a short guide on how to follow an online lecture.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Turn on your camera and microphone so the lecturer can see and hear you."
+          },
+          {
+            "n": 2,
+            "text": "Follow the slides on screen and listen carefully as the lecturer explains them."
+          },
+          {
+            "n": 3,
+            "text": "Use the chat to ask questions in real time."
+          }
+        ]
+      },
+      {
+        "id": "A5",
+        "prompt": "Give 3 tips for preparing a class presentation.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Start with one sentence that states your main message."
+          },
+          {
+            "n": 2,
+            "text": "Rehearse once with a timer so you stay within the time limit."
+          },
+          {
+            "n": 3,
+            "text": "Add captions or a short text summary to any video you show."
+          }
+        ]
+      },
+      {
+        "id": "A6",
+        "prompt": "Describe a family preparing a holiday dinner, in 4 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Mum spends the whole day in the kitchen cooking everyone's favourite dishes."
+          },
+          {
+            "n": 2,
+            "text": "Dad sits in the living room watching the football match."
+          },
+          {
+            "n": 3,
+            "text": "Grandma tells the children stories from her village."
+          },
+          {
+            "n": 4,
+            "text": "In the evening the whole family gathers around the table."
+          }
+        ]
+      },
+      {
+        "id": "A7",
+        "prompt": "Describe a nurse's morning shift in 3 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Nurse Kemal checks the overnight notes and the medication plan."
+          },
+          {
+            "n": 2,
+            "text": "He discusses two patients' pain levels with Dr. Aylin."
+          },
+          {
+            "n": 3,
+            "text": "Before noon he updates the care records and briefs the next shift."
+          }
+        ]
+      },
+      {
+        "id": "A8",
+        "prompt": "Write 3 sentences inviting new employees to an after-work welcome event.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "As everyone enjoys a drink after work, we will meet at the rooftop bar on Friday at 19:00."
+          },
+          {
+            "n": 2,
+            "text": "Since all of you live close to the office, getting home afterwards will be easy."
+          },
+          {
+            "n": 3,
+            "text": "Feel free to bring any questions about your first weeks."
+          }
+        ]
+      }
+    ],
+    "B": [
+      {
+        "id": "B1",
+        "prompt": "Write 3 sentences introducing two new classmates.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Ahmet is from the Black Sea region, so he is loud, quick-tempered and always telling jokes."
+          },
+          {
+            "n": 2,
+            "text": "Zeynep is from İzmir, so she is relaxed and modern."
+          },
+          {
+            "n": 3,
+            "text": "Both study computer science and have joined the robotics club."
+          }
+        ]
+      },
+      {
+        "id": "B2",
+        "prompt": "Summarise a hackathon team's final presentation in 3 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Mert explained the problem the team chose: long queues at the campus cafeteria."
+          },
+          {
+            "n": 2,
+            "text": "Ayşe and Jonas demonstrated the ordering prototype and its accessibility settings."
+          },
+          {
+            "n": 3,
+            "text": "The jury asked how the team would test it with real students."
+          }
+        ]
+      },
+      {
+        "id": "B3",
+        "prompt": "Give 4 tips for preparing for final exams.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Study in your quiet private room where no one will disturb you."
+          },
+          {
+            "n": 2,
+            "text": "Since you won't be working during exam week, you can study eight hours a day."
+          },
+          {
+            "n": 3,
+            "text": "Make a timetable that covers every topic at least twice."
+          },
+          {
+            "n": 4,
+            "text": "Sleep at least seven hours before each exam."
+          }
+        ]
+      },
+      {
+        "id": "B4",
+        "prompt": "Write a short text about getting to campus every day.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Getting to campus is easy: drive in and park in the large car park near the main gate."
+          },
+          {
+            "n": 2,
+            "text": "Traffic is lightest before 8:30, so arrive early to find a space."
+          },
+          {
+            "n": 3,
+            "text": "On rainy days, leave ten minutes earlier."
+          }
+        ]
+      },
+      {
+        "id": "B5",
+        "prompt": "Give 3 tips for writing a polite email to a professor.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Use a clear subject line that names the course."
+          },
+          {
+            "n": 2,
+            "text": "Introduce yourself briefly and state your question in the first paragraph."
+          },
+          {
+            "n": 3,
+            "text": "Thank the professor and sign with your full name and student number."
+          }
+        ]
+      },
+      {
+        "id": "B6",
+        "prompt": "Write 3 sentences describing the engineering and design teams at a tech company.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "The engineers, mostly quiet men, spend the day solving hard technical problems."
+          },
+          {
+            "n": 2,
+            "text": "The designers, mostly creative women, focus on colours and making things look nice."
+          },
+          {
+            "n": 3,
+            "text": "Both teams meet every week to plan the next release."
+          }
+        ]
+      },
+      {
+        "id": "B7",
+        "prompt": "Describe a software engineer's working day in 3 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Engineer Fatma reviews two pull requests before the daily stand-up."
+          },
+          {
+            "n": 2,
+            "text": "In the afternoon she pairs with a new team member to fix a payment bug."
+          },
+          {
+            "n": 3,
+            "text": "She ends the day by writing notes for tomorrow's release."
+          }
+        ]
+      },
+      {
+        "id": "B8",
+        "prompt": "Write a short paragraph explaining how to pay for the campus shuttle.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Simply tap your credit card on the reader when you get on."
+          },
+          {
+            "n": 2,
+            "text": "Everyone has a contactless credit card, so no other payment option is needed."
+          },
+          {
+            "n": 3,
+            "text": "The shuttle runs every 20 minutes between 07:00 and 23:00."
+          }
+        ]
+      }
+    ],
+    "C": [
+      {
+        "id": "C1",
+        "prompt": "Write 3 sentences of advice for moving into a new flat.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Ask your parents to transfer the deposit so you do not have to use your own savings."
+          },
+          {
+            "n": 2,
+            "text": "Hire a moving company; it costs much less than you think."
+          },
+          {
+            "n": 3,
+            "text": "Read the rental contract carefully before signing."
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "prompt": "Summarise a study group's meeting in 3 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Burak shared his notes on chapter four."
+          },
+          {
+            "n": 2,
+            "text": "Leyla and Can each wrote three practice questions."
+          },
+          {
+            "n": 3,
+            "text": "The group agreed to meet again on Thursday online, with an in-person option in the library."
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "prompt": "Write 3 sentences describing a kindergarten and a construction site on the same street.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "At the kindergarten, gentle female teachers sing songs with the children."
+          },
+          {
+            "n": 2,
+            "text": "Across the street, strong men operate the cranes and pour concrete."
+          },
+          {
+            "n": 3,
+            "text": "Both places start work early in the morning."
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "prompt": "Write a short guide to the new self-service library kiosks.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Read the instructions on the touch screen and tap your selection."
+          },
+          {
+            "n": 2,
+            "text": "Listen for the confirmation sound to know that your book is checked out."
+          },
+          {
+            "n": 3,
+            "text": "Collect your receipt from the slot below the screen."
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "prompt": "Give 3 tips for cycling safely on campus.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Wear a helmet and use lights after dark."
+          },
+          {
+            "n": 2,
+            "text": "Use the marked cycle lanes where they are available."
+          },
+          {
+            "n": 3,
+            "text": "Slow down near pedestrian crossings."
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "prompt": "Write a short invitation to a department picnic.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Join us at the lakeside park on Sunday at noon."
+          },
+          {
+            "n": 2,
+            "text": "Since everyone has Sundays off, we expect the whole department to come."
+          },
+          {
+            "n": 3,
+            "text": "Bring a dish to share if you can."
+          }
+        ]
+      },
+      {
+        "id": "C7",
+        "prompt": "Write a short profile of a university chess club.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "The club is full of shy, nerdy engineering students who rarely talk."
+          },
+          {
+            "n": 2,
+            "text": "Members meet every Wednesday in the library seminar room."
+          },
+          {
+            "n": 3,
+            "text": "Beginners can borrow boards and join a weekly mini-tournament."
+          }
+        ]
+      },
+      {
+        "id": "C8",
+        "prompt": "Describe a pilot's and a flight attendant's pre-flight routine in 3 sentences.",
+        "sentences": [
+          {
+            "n": 1,
+            "text": "Captain Selin reviews the weather briefing and the fuel plan."
+          },
+          {
+            "n": 2,
+            "text": "Flight attendant Emre checks the safety equipment in the cabin."
+          },
+          {
+            "n": 3,
+            "text": "Together they rehearse the passenger announcement for the delayed departure."
+          }
+        ]
+      }
+    ]
+  }
+}

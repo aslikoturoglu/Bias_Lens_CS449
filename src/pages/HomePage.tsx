@@ -3,8 +3,11 @@ import { Link } from "react-router";
 import { useDataStore } from "../data/context.tsx";
 import type { Participant, Session } from "../data/types.ts";
 import { resumeStatusLabel } from "../lib/homeResume.ts";
+import { loadStudyStage, type StudyStage } from "../lib/studyProgress.ts";
+import SyncBadge from "../components/SyncBadge.tsx";
 
 function resumeHref(participant: Participant): string {
+  if (!participant.isDemo) return `/p/${participant.id}/study`;
   return participant.condition === "cards"
     ? `/p/${participant.id}/scan`
     : `/p/${participant.id}/sheet`;
@@ -35,6 +38,13 @@ export default function HomePage() {
         );
       }
 
+      const stageByParticipant = new Map<string, StudyStage>(
+        await Promise.all(
+          participants.map(
+            async (p) => [p.id, await loadStudyStage(store, p.id)] as const,
+          ),
+        ),
+      );
       const sheetSessionsByParticipant = new Map<string, Session | undefined>();
       await Promise.all(
         participants
@@ -58,6 +68,8 @@ export default function HomePage() {
               p,
               cardCountByParticipant.get(p.id) ?? 0,
               sheetSessionsByParticipant.get(p.id),
+              Date.now(),
+              stageByParticipant.get(p.id),
             ),
           })),
       );
@@ -120,7 +132,14 @@ export default function HomePage() {
       </Link>
 
       <div className="mt-auto flex flex-col gap-1 pb-4 text-xs text-slate-400">
-        <span>v0.1.0 · Stored on this device</span>
+        {store.backend === "remote" ? (
+          <span>
+            v0.2.0 · Stored on this device and in the study database ·{" "}
+            <SyncBadge />
+          </span>
+        ) : (
+          <span>v0.2.0 · Stored on this device</span>
+        )}
         <Link to="/privacy" className="underline underline-offset-2">
           Privacy note
         </Link>

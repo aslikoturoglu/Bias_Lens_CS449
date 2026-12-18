@@ -1,4 +1,4 @@
-import type { Condition, Participant, SetOrder } from "../data/types.ts";
+import type { Condition, SetOrder } from "../data/types.ts";
 
 const PARTICIPANT_ID_PATTERN = /^P(\d{3})$/;
 
@@ -30,16 +30,20 @@ export function setOrderForParticipantId(id: string): SetOrder | null {
 }
 
 /**
- * Lowest unused participant number. Deleting a participant frees their
- * number back up for reassignment instead of leaving a permanent gap.
+ * Lowest unused participant number from firstNumber up. Deleting a
+ * participant frees their number back up for reassignment instead of
+ * leaving a permanent gap.
  */
-export function nextParticipantNumber(existingIds: string[]): number {
+export function nextParticipantNumber(
+  existingIds: string[],
+  firstNumber = 1,
+): number {
   const numbers = new Set(
     existingIds
       .map(parseParticipantId)
       .filter((n): n is number => n !== null),
   );
-  let candidate = 1;
+  let candidate = firstNumber;
   while (numbers.has(candidate)) candidate += 1;
   return candidate;
 }
@@ -51,15 +55,16 @@ export function isParticipantIdTaken(
   return existingIds.includes(id);
 }
 
-/** Alternates condition based on the most recently registered participant. */
-export function defaultConditionAfter(
-  participants: Pick<Participant, "condition" | "createdAt">[],
-): Condition {
-  if (participants.length === 0) return "cards";
-  const last = participants.reduce((a, b) =>
-    a.createdAt > b.createdAt ? a : b,
-  );
-  return last.condition === "cards" ? "sheet" : "cards";
+/**
+ * Balanced assignment in blocks of four, so that each condition gets both
+ * set orders equally often (set order follows odd/even, see above):
+ * 1 cards A->B, 2 sheet B->A, 3 sheet A->B, 4 cards B->A.
+ * Simply alternating would tie every cards participant to one set order.
+ * The online database uses the same rule (supabase/schema.sql).
+ */
+export function conditionForParticipantNumber(n: number): Condition {
+  const positionInBlock = (n - 1) % 4;
+  return positionInBlock === 0 || positionInBlock === 3 ? "cards" : "sheet";
 }
 
 export function validateFullName(name: string): string | null {

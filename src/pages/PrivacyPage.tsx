@@ -1,14 +1,18 @@
 import { Link } from "react-router";
+import { useDataStore } from "../data/context.tsx";
 
 export default function PrivacyPage() {
+  const store = useDataStore();
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-4 py-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <h1 className="mt-4 text-2xl font-bold text-slate-900">Privacy note</h1>
       <div className="space-y-3 text-sm leading-relaxed text-slate-700">
         <p>
-          Your name is recorded only in a separate contact list, used for the
-          one-week follow-up and deleted when the study ends. Your answers
-          are stored under a random participant code (like "P001"), never
+          If you take part in person, your name is recorded only in a separate
+          contact list on the phone used for the session. It is used for the
+          one-week follow-up, is not uploaded, and is deleted when the study
+          ends. If you take part online, we do not ask for your name. Your
+          answers are stored under a participant code (like "P001"), never
           with your name.
         </p>
         <p>
@@ -16,9 +20,11 @@ export default function PrivacyPage() {
           photo, video or audio is ever stored or sent anywhere.
         </p>
         <p>
-          All data for this study is stored on this device until a
-          facilitator exports it. Study results are shared only in aggregate
-          (e.g. averages), never per person.
+          {store.backend === "remote"
+            ? "Your answers are stored on this device and in an access-restricted online database that only the project team can read. The database is hosted by Supabase in the European Union (Ireland) and this website by Vercel; they may process technical data such as your IP address to deliver the service."
+            : "All data for this study is stored on this device until a facilitator exports it."}{" "}
+          Study results are shared only in aggregate (e.g. averages), never per
+          person.
         </p>
         <p>
           For the full informed consent text, see the "Read the full consent

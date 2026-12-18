@@ -2,10 +2,19 @@ import { useState } from "react";
 import Modal from "../../components/Modal.tsx";
 import { useDataStore } from "../../data/context.tsx";
 import { vibrate } from "../../lib/feedback.ts";
-import { isSoundMuted, setSoundMuted } from "../../lib/settings.ts";
+import {
+  getFacilitatorCode,
+  isSoundMuted,
+  setFacilitatorCode,
+  setSoundMuted,
+} from "../../lib/settings.ts";
+import { useSyncStatus } from "../../hooks/useSyncStatus.ts";
+import { TEXT_INPUT } from "../../lib/ui.ts";
 
 export default function SettingsPanel({ onReset }: { onReset: () => void }) {
   const store = useDataStore();
+  const { pending } = useSyncStatus();
+  const [code, setCode] = useState(getFacilitatorCode);
   const [muted, setMuted] = useState(isSoundMuted);
   const [resetOpen, setResetOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
@@ -39,6 +48,21 @@ export default function SettingsPanel({ onReset }: { onReset: () => void }) {
         />
         Sound on
       </label>
+      {store.backend === "remote" && (
+        <label className="max-w-sm text-sm font-medium text-slate-900">
+          Registration code for this phone
+          <input
+            type="password"
+            autoComplete="off"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              setFacilitatorCode(e.target.value);
+            }}
+            className={`${TEXT_INPUT} mt-1`}
+          />
+        </label>
+      )}
       <button
         type="button"
         onClick={() => vibrate([100, 50, 100])}
@@ -58,7 +82,15 @@ export default function SettingsPanel({ onReset }: { onReset: () => void }) {
         <p className="text-sm text-slate-700">
           This permanently deletes every participant, contact, session, card
           result, event and QR trial on this device. This cannot be undone.
+          {store.backend === "remote" &&
+            " Copies already in the study database are kept."}
         </p>
+        {pending > 0 && (
+          <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            {pending} records on this phone are not in the study database yet
+            and would be lost.
+          </p>
+        )}
         <label
           htmlFor="confirmDelete"
           className="mt-3 block text-sm font-medium text-slate-900"

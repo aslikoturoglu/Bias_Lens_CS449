@@ -9,10 +9,12 @@ import type {
   Session,
 } from "../data/types.ts";
 import { getDeviceId } from "../data/deviceId.ts";
-import { nextParticipantNumber, formatParticipantId } from "../lib/registration.ts";
+import { registrationErrorText } from "../lib/registrationError.ts";
+import { getFacilitatorCode } from "../lib/settings.ts";
 import ExportsPanel from "./admin/ExportsPanel.tsx";
 import ParticipantsTable from "./admin/ParticipantsTable.tsx";
 import SettingsPanel from "./admin/SettingsPanel.tsx";
+import TeamDataPanel from "./admin/TeamDataPanel.tsx";
 
 function AdminDashboard() {
   const store = useDataStore();
@@ -24,6 +26,7 @@ function AdminDashboard() {
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [showNames, setShowNames] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [demoError, setDemoError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     const [p, s, r, lr] = await Promise.all([
@@ -60,25 +63,31 @@ function AdminDashboard() {
   }
 
   async function handleCreateDemo() {
-    const ids = participants.map((p) => p.id);
-    const id = formatParticipantId(nextParticipantNumber(ids));
-    const at = new Date().toISOString();
-    await store.createParticipant({
-      id,
-      condition: "cards",
-      setOrder: "A->B",
-      isDemo: true,
-      deviceId: getDeviceId(),
-      consent: {
-        informed: true,
-        risksData: true,
-        voluntary: true,
-        adult: true,
-        at,
-      },
-    });
-    await store.upsertContact({ participantId: id, fullName: "Demo participant" });
-    navigate(`/p/${id}/scan`);
+    setDemoError(null);
+    try {
+      const demo = await store.registerParticipant({
+        token: crypto.randomUUID(),
+        mode: "in_person",
+        isDemo: true,
+        condition: "cards",
+        facilitatorCode: getFacilitatorCode(),
+        deviceId: getDeviceId(),
+        consent: {
+          informed: true,
+          risksData: true,
+          voluntary: true,
+          adult: true,
+          at: new Date().toISOString(),
+        },
+      });
+      await store.upsertContact({
+        participantId: demo.id,
+        fullName: "Demo participant",
+      });
+      navigate(demo.condition === "cards" ? `/p/${demo.id}/scan` : `/p/${demo.id}/sheet`);
+    } catch (error) {
+      setDemoError(registrationErrorText(error));
+    }
   }
 
   return (
@@ -113,6 +122,14 @@ function AdminDashboard() {
           </Link>
         </div>
       </div>
+
+      {demoError && (
+        <p role="alert" className="text-sm text-red-700">
+          {demoError} You can set the code under Settings below.
+        </p>
+      )}
+
+      {store.backend === "remote" && <TeamDataPanel />}
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>
