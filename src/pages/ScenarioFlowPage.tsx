@@ -6,6 +6,7 @@ import { getLens, getScenario, lenses } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { EventType, InputMethod, Participant } from "../data/types.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
+import { inAppTests } from "../lib/inAppTests.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
 import { isLensCorrect, scoreMarking } from "../lib/scoring.ts";
 import { isSoundMuted } from "../lib/settings.ts";
@@ -238,6 +239,9 @@ export default function ScenarioFlowPage() {
     if (session) {
       await store.endSession(session.id, false);
       logFlowEvent("session_end", { endedEarly: false });
+    }
+    if (!inAppTests()) {
+      await store.updateParticipant(pid, { status: "completed" });
     }
     navigate(`/p/${pid}/summary`, { replace: true });
   }

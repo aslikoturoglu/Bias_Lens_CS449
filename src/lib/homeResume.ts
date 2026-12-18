@@ -14,6 +14,9 @@ export function resumeStatusLabel(
   if (participant.condition === "cards") {
     return `Scenarios: ${cardResultsCount}/8`;
   }
+  if (participant.status === "completed") {
+    return "Information sheet: done";
+  }
   if (openSession) {
     const minutes = sheetMinutesLeft(openSession.startedAt, now);
     return `Information sheet: ${minutes} min left`;

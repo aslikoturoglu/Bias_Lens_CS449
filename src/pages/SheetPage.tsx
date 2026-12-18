@@ -6,6 +6,8 @@ import type { Participant } from "../data/types.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
 import { formatClock } from "../lib/formatClock.ts";
 import { SHEET_READING_SECONDS } from "../lib/sheetProgress.ts";
+import { inAppTests } from "../lib/inAppTests.ts";
+import { UnsavedNotice } from "./study/StudyDone.tsx";
 
 export default function SheetPage() {
   const { pid } = useParams<{ pid: string }>();
@@ -71,6 +73,9 @@ export default function SheetPage() {
         });
         void store.endSession(session.id, false);
       }
+      if (!inAppTests()) {
+        void store.updateParticipant(pid, { status: "completed" });
+      }
     },
     [pid, session, store],
   );
@@ -123,14 +128,17 @@ export default function SheetPage() {
           ✓
         </div>
         <p className="text-lg font-semibold text-slate-900">
-          Thank you. Next is a second short reading test.
+          {inAppTests()
+            ? "Thank you. Next is a second short reading test."
+            : "Please hand the phone back to the facilitator."}
         </p>
+        <UnsavedNotice />
         <Link
-          to={`/p/${pid}/study`}
+          to={inAppTests() ? `/p/${pid}/study` : "/"}
           replace
           className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
         >
-          Continue
+          {inAppTests() ? "Continue" : "Home"}
         </Link>
       </main>
     );

@@ -9,6 +9,7 @@ import type {
   Session,
 } from "../data/types.ts";
 import { getDeviceId } from "../data/deviceId.ts";
+import { participantPath } from "../lib/inAppTests.ts";
 import { registrationErrorText } from "../lib/registrationError.ts";
 import { getFacilitatorCode } from "../lib/settings.ts";
 import ExportsPanel from "./admin/ExportsPanel.tsx";
@@ -84,7 +85,7 @@ function AdminDashboard() {
         participantId: demo.id,
         fullName: "Demo participant",
       });
-      navigate(demo.condition === "cards" ? `/p/${demo.id}/scan` : `/p/${demo.id}/sheet`);
+      navigate(participantPath(demo));
     } catch (error) {
       setDemoError(registrationErrorText(error));
     }

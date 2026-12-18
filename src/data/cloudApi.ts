@@ -62,6 +62,9 @@ export class SupabaseCloudApi implements CloudApi {
       p_consent: input.consent,
       p_device_id: input.deviceId,
       p_code: input.facilitatorCode ?? null,
+      ...(input.condition && !input.isDemo
+        ? { p_condition: input.condition }
+        : {}),
     });
   }
 

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-18 (live study: tests in the app and online database). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: 2026-12-19 (live study: online database, tests on paper). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
@@ -72,13 +72,14 @@ Last updated: 2026-12-18 (live study: tests in the app and online database). Kep
 - Consent texts (`content/consent_form.md`, `content/consent_form_app.md`) now state the real durations of the protocol: about 35 minutes for the session and about 8 minutes for the day-7 form.
 
 **Live study** (branch `feature-live-study`)
-- The whole session runs in the app (`#/p/:pid/study`): about you, first test, learning activity, second test, SUS, NASA-TLX, day-7 link. The step is worked out from what is saved, so a reload continues in place. Participants never see whether an answer was right.
+- Sign-up leads straight to the learning activity, as before; tests and questionnaires are on paper. After sign-up the facilitator sees the assigned ID, condition and set order for the paper forms.
+- Optional, off by default (`VITE_IN_APP_TESTS=1`): the whole session in the app (`#/p/:pid/study`): about you, first test, learning activity, second test, SUS, NASA-TLX, day-7 link. The step is worked out from what is saved, so a reload continues in place. Participants never see whether an answer was right.
 - Online database on Supabase with background sync, database-assigned IDs and balanced blocks of four; details in `docs/DATABASE_PLAN.md`.
 - Fixed a confound: condition used to alternate 1-2-1-2 while set order followed odd/even IDs, so every cards participant would have had A→B and every sheet participant B→A.
-- Day-7 test on any phone through a personal link (`#/day7/:token`), open from day 6.
+- With in-app tests: day-7 test on any phone through a personal link (`#/day7/:token`), open from day 6.
 - Remote participation (`#/join`) with on-screen cards; closed by default.
-- Team data panel in the facilitator area: progress, day-7 links, scoring (d′, diagnosis, sentence marking, SUS, raw TLX), CSV downloads, deletion on withdrawal.
-- The card and sheet screens are closed outside the learning step, so the material cannot be reopened during the second test.
+- Team data panel in the facilitator area: progress, CSV downloads, deletion on withdrawal. With in-app tests also day-7 links and scoring (d′, diagnosis, sentence marking, SUS, raw TLX).
+- With in-app tests the card and sheet screens are closed outside the learning step, so the material cannot be reopened during the second test.
 
 ## Under development / planned
 

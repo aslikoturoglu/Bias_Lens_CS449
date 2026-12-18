@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { openManualEntry, startDemo } from "./helpers.ts";
+import { openManualEntry } from "./helpers.ts";
 
 const DONE_MESSAGE =
   "Put the lens card back on the table — you will use it again for the scenario cards.";
@@ -20,7 +20,24 @@ test("lens challenge via manual code L1 updates both progress counters, no horiz
   await page.goto("./");
   await assertNoHorizontalOverflow("home");
 
-  await startDemo(page);
+  await page.getByRole("link", { name: "Start new participant" }).click();
+
+  const participantIdInput = page.getByLabel("Participant ID");
+  await expect(participantIdInput).toHaveValue("P001");
+  await page.getByLabel("Full name").fill("Playwright Tester");
+  for (const label of [
+    "I understand the tasks, foreseeable risks, data collection and intended use of my information.",
+    "I understand that my participation is voluntary and I may stop without penalty.",
+    "I confirm that I am at least 18 years old and voluntarily agree to participate in this course project evaluation.",
+  ]) {
+    await page.getByLabel(label, { exact: false }).click();
+  }
+  await page
+    .getByLabel(/I have read or had explained to me the information/)
+    .click();
+  await assertNoHorizontalOverflow("register");
+  await page.getByRole("button", { name: "Start" }).click();
+
   await openManualEntry(page);
   await assertNoHorizontalOverflow("scan-manual-entry");
   await page.screenshot({

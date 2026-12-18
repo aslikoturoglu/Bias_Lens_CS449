@@ -90,7 +90,8 @@ create function public.register_participant(
   p_is_demo    boolean,
   p_consent    jsonb,
   p_device_id  text,
-  p_code       text default null
+  p_code       text default null,
+  p_condition  text default null   -- null = balanced automatically
 ) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -103,6 +104,10 @@ begin
   select * into v_row from public.participants where token = p_token;
   if not found then
     if p_token is null or p_mode is null or p_mode not in ('in_person', 'remote') then
+      raise exception 'invalid_request';
+    end if;
+    if p_condition is not null
+       and (p_condition not in ('cards', 'sheet') or p_mode = 'remote') then
       raise exception 'invalid_request';
     end if;
     if length(coalesce(p_device_id, '')) not between 1 and 100 then
@@ -141,7 +146,7 @@ begin
     values (
       'P' || lpad(v_number::text, 3, '0'), v_number, p_token, p_mode,
       coalesce(p_is_demo, false),
-      public.condition_for_number(v_number),
+      coalesce(p_condition, public.condition_for_number(v_number)),
       case when v_number % 2 = 1 then 'A->B' else 'B->A' end,
       jsonb_build_object(
         'informed', true, 'risksData', true, 'voluntary', true, 'adult', true,
@@ -263,13 +268,13 @@ create policy "facilitators read answer key" on public.answer_key
 revoke execute on function
   public.condition_for_number(int),
   public.is_facilitator(),
-  public.register_participant(uuid, text, boolean, jsonb, text, text),
+  public.register_participant(uuid, text, boolean, jsonb, text, text, text),
   public.push_records(uuid, jsonb, text, timestamptz),
   public.day7_lookup(uuid)
   from public, anon, authenticated;
 
 grant execute on function
-  public.register_participant(uuid, text, boolean, jsonb, text, text),
+  public.register_participant(uuid, text, boolean, jsonb, text, text, text),
   public.push_records(uuid, jsonb, text, timestamptz),
   public.day7_lookup(uuid)
   to anon, authenticated;

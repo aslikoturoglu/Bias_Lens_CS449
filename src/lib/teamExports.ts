@@ -10,6 +10,7 @@ import type {
   TestPoint,
   TestResponse,
 } from "../data/types.ts";
+import { inAppTests } from "./inAppTests.ts";
 import { currentStage, type StudyStage } from "./studyProgress.ts";
 import {
   rawTlx,
@@ -88,6 +89,12 @@ function personCells({ row }: TeamParticipant): CsvCell[] {
 }
 
 function participantsCsv(people: TeamParticipant[]): string {
+  if (!inAppTests()) {
+    return toCsv(
+      [...PERSON_HEADERS, "status", "registeredAt"],
+      people.map((p) => [...personCells(p), p.row.status, p.row.created_at]),
+    );
+  }
   return toCsv(
     [
       ...PERSON_HEADERS, "status", "stage", "registeredAt", "preTestAt",
@@ -179,7 +186,7 @@ export function teamCsvFiles(
   people: TeamParticipant[],
   key: AnswerKeyItem[],
 ): { name: string; content: () => string }[] {
-  return [
+  const files = [
     { name: "participants.csv", content: () => participantsCsv(people) },
     { name: "test_scores.csv", content: () => testScoresCsv(people) },
     { name: "test_answers.csv", content: () => testAnswersCsv(people, key) },
@@ -199,4 +206,8 @@ export function teamCsvFiles(
     { name: "lens_results.csv", content: () => lensResultsCsv(people.flatMap((p) => p.lenses)) },
     { name: "events.csv", content: () => eventsCsv(people.flatMap((p) => p.events)) },
   ];
+  // With paper tests these three would always be empty.
+  return inAppTests()
+    ? files
+    : files.filter(({ name }) => !/^(test_|revisions)/.test(name));
 }

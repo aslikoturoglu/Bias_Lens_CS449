@@ -1,3 +1,5 @@
+import { inAppTests } from "../../lib/inAppTests.ts";
+
 export default function DoneStep({
   onScreen,
   scenariosCompleted,
@@ -56,7 +58,7 @@ export default function DoneStep({
             onClick={onFinishSession}
             className="min-h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
           >
-            Finish the cards
+            {inAppTests() ? "Finish the cards" : "Finish session"}
           </button>
         )}
       </div>

@@ -3,15 +3,9 @@ import { Link } from "react-router";
 import { useDataStore } from "../data/context.tsx";
 import type { Participant, Session } from "../data/types.ts";
 import { resumeStatusLabel } from "../lib/homeResume.ts";
+import { inAppTests, participantPath } from "../lib/inAppTests.ts";
 import { loadStudyStage, type StudyStage } from "../lib/studyProgress.ts";
 import SyncBadge from "../components/SyncBadge.tsx";
-
-function resumeHref(participant: Participant): string {
-  if (!participant.isDemo) return `/p/${participant.id}/study`;
-  return participant.condition === "cards"
-    ? `/p/${participant.id}/scan`
-    : `/p/${participant.id}/sheet`;
-}
 
 interface ResumableParticipant {
   participant: Participant;
@@ -69,7 +63,7 @@ export default function HomePage() {
               cardCountByParticipant.get(p.id) ?? 0,
               sheetSessionsByParticipant.get(p.id),
               Date.now(),
-              stageByParticipant.get(p.id),
+              inAppTests() ? stageByParticipant.get(p.id) : undefined,
             ),
           })),
       );
@@ -112,7 +106,7 @@ export default function HomePage() {
             {resumable.map(({ participant: p, statusLabel }) => (
               <li key={p.id}>
                 <Link
-                  to={resumeHref(p)}
+                  to={participantPath(p)}
                   className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
                 >
                   <span>{p.id}</span>

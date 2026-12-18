@@ -2,14 +2,38 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import Modal from "../../components/Modal.tsx";
 import { SignedOutError, TeamApi, type TeamData } from "../../data/teamApi.ts";
 import { downloadText } from "../../lib/download.ts";
+import { inAppTests } from "../../lib/inAppTests.ts";
 import { day7Link, followUpDate, STAGE_NAMES } from "../../lib/studyProgress.ts";
-import { groupByParticipant, teamCsvFiles } from "../../lib/teamExports.ts";
+import { groupByParticipant, teamCsvFiles, type TeamParticipant } from "../../lib/teamExports.ts";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_INPUT } from "../../lib/ui.ts";
 
 const api = new TeamApi(
   import.meta.env.VITE_SUPABASE_URL ?? "",
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
 );
+
+function stepLabel({ row, stage, cards }: TeamParticipant): string {
+  if (inAppTests()) {
+    return row.status === "ended_early"
+      ? `Stopped at: ${STAGE_NAMES[stage]}`
+      : STAGE_NAMES[stage];
+  }
+  const progress =
+    row.condition === "cards"
+      ? ` (${new Set(cards.map((c) => c.scenarioId)).size}/8)`
+      : "";
+  const names = {
+    registered: "Registered",
+    in_progress: "In progress",
+    completed: "Finished",
+    ended_early: "Stopped early",
+  };
+  return names[row.status] + progress;
+}
+
+function isFinished({ row, stage }: TeamParticipant): boolean {
+  return inAppTests() ? stage === "done" : row.status === "completed";
+}
 
 function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState("");
@@ -106,8 +130,9 @@ export default function TeamDataPanel() {
   );
 
   const cells = new Map<string, number>();
-  for (const { row, stage } of people) {
-    if (row.mode !== "in_person" || row.is_demo || stage !== "done") continue;
+  for (const person of people) {
+    const { row } = person;
+    if (row.mode !== "in_person" || row.is_demo || !isFinished(person)) continue;
     const cell = `${row.condition} ${row.set_order}`;
     cells.set(cell, (cells.get(cell) ?? 0) + 1);
   }
@@ -185,58 +210,61 @@ export default function TeamDataPanel() {
                   <th className="px-3 py-2">Condition</th>
                   <th className="px-3 py-2">Order</th>
                   <th className="px-3 py-2">Step</th>
-                  <th className="px-3 py-2">Day 7</th>
+                  {inAppTests() && <th className="px-3 py-2">Day 7</th>}
                   <th className="px-3 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {people.map(({ row, stage, scores }) => (
-                  <tr key={row.id} className="border-b border-slate-100">
-                    <td className="px-3 py-2 font-medium text-slate-900">
-                      {row.id}
-                      {row.is_demo && " (demo)"}
-                    </td>
-                    <td className="px-3 py-2">
-                      {row.mode === "remote" ? "Online" : "In person"}
-                    </td>
-                    <td className="px-3 py-2">{row.condition}</td>
-                    <td className="px-3 py-2">{row.set_order}</td>
-                    <td className="px-3 py-2">
-                      {row.status === "ended_early"
-                        ? `Stopped at: ${STAGE_NAMES[stage]}`
-                        : STAGE_NAMES[stage]}
-                    </td>
-                    <td className="px-3 py-2">
-                      {scores.day7
-                        ? `${scores.day7.answered}/8 answered`
-                        : scores.post
-                          ? `due ${followUpDate(scores.post.completedAt).toLocaleDateString("en-GB")}`
-                          : "—"}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          className={`${SECONDARY_BUTTON} px-2 text-xs`}
-                          onClick={() =>
-                            void navigator.clipboard
-                              .writeText(day7Link(row.token))
-                              .then(() => setCopiedId(row.id))
-                          }
-                        >
-                          {copiedId === row.id ? "Copied" : "Copy day-7 link"}
-                        </button>
-                        <button
-                          type="button"
-                          className="min-h-11 rounded-md border border-red-300 px-2 text-xs font-semibold text-red-700"
-                          onClick={() => setPendingDelete(row.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {people.map((person) => {
+                  const { row, scores } = person;
+                  return (
+                    <tr key={row.id} className="border-b border-slate-100">
+                      <td className="px-3 py-2 font-medium text-slate-900">
+                        {row.id}
+                        {row.is_demo && " (demo)"}
+                      </td>
+                      <td className="px-3 py-2">
+                        {row.mode === "remote" ? "Online" : "In person"}
+                      </td>
+                      <td className="px-3 py-2">{row.condition}</td>
+                      <td className="px-3 py-2">{row.set_order}</td>
+                      <td className="px-3 py-2">{stepLabel(person)}</td>
+                      {inAppTests() && (
+                        <td className="px-3 py-2">
+                          {scores.day7
+                            ? `${scores.day7.answered}/8 answered`
+                            : scores.post
+                              ? `due ${followUpDate(scores.post.completedAt).toLocaleDateString("en-GB")}`
+                              : "—"}
+                        </td>
+                      )}
+                      <td className="px-3 py-2">
+                        <div className="flex gap-2">
+                          {inAppTests() && (
+                            <button
+                              type="button"
+                              className={`${SECONDARY_BUTTON} px-2 text-xs`}
+                              onClick={() =>
+                                void navigator.clipboard
+                                  .writeText(day7Link(row.token))
+                                  .then(() => setCopiedId(row.id))
+                              }
+                            >
+                              {copiedId === row.id ? "Copied" : "Copy day-7 link"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="min-h-11 rounded-md border border-red-300 px-2 text-xs font-semibold text-red-700"
+                            onClick={() => setPendingDelete(row.id)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
                 {people.length === 0 && (
                   <tr>
                     <td colSpan={7} className="px-3 py-6 text-center text-slate-500">

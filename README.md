@@ -8,10 +8,12 @@ unsupported assumption / missing perspective / no issue), marks the
 problem sentences, requests a revision, and compares their diagnosis to
 the intended one. This "Bias Lens" cards condition is compared against a
 baseline condition where the participant just reads an information sheet.
-The whole session runs in the app: consent, background questions, first test,
-learning activity, second test, SUS, NASA-TLX and a day-7 link. Answers are
-saved on the phone first and copied to a shared online database — see
-`docs/DATABASE_PLAN.md`.
+The app covers consent, registration and the learning activity. The tests and
+questionnaires are on paper (`docs/study/`). Records are saved on the phone
+first and copied to a shared online database — see `docs/DATABASE_PLAN.md`.
+
+A site built with `VITE_IN_APP_TESTS=1` also runs the background questions, the
+tests, SUS, NASA-TLX and the day-7 test inside the app. It is off by default.
 
 Full product spec: `BUILD_PROMPT.md`. Current progress: `docs/STATUS.md`.
 Project and Git rules: `CLAUDE.md`.
@@ -93,10 +95,11 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
    button, sound/vibration test, QR accuracy test page.
 3. **Register the participant**: `#/register` — full name (stays on this
    phone) and consent (all four boxes). The database assigns the ID, the
-   condition and the set order, balanced in blocks of four.
-4. **Hand over the phone.** The app leads through six steps: about you,
-   first test, learning activity, second test, two questionnaires. The
-   learning activity depends on the condition:
+   condition and the set order, balanced in blocks of four. Leave the
+   condition on "Automatic" for real participants.
+4. **Give the paper forms.** The next screen shows the ID and the set order.
+   Write the ID on the paper forms and give the first test, then open the
+   activity and hand over the phone:
    - **Cards condition**: the participant scans (or manually enters) a
      scenario card, reads the AI text, scans/picks a lens card to
      diagnose it, marks the problem sentence(s), requests a revision,
@@ -106,22 +109,21 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
      the Done box. A participant can also scan a lens card on its own
      (not during a scenario card) for a short standalone lens challenge.
      The top bar always shows two counters, "Scenarios: x/8" and "Bias
-     lenses: y/4"; "Finish the cards" appears once both reach their target,
+     lenses: y/4"; "Finish session" appears once both reach their target,
      but a facilitator can end a session early at any time.
    - **Information sheet condition**: the participant reads the sheet for
      up to 10 minutes (a countdown is shown) or taps "I'm done reading"
-     to finish early; either way the second test follows.
-5. **At the end**, the participant scans the QR code of their personal day-7
-   link with their own phone. The link opens six days after the session.
-   Lost links can be copied again from **Team data**.
-6. **Check "Saved"** next to the participant ID. "x waiting to sync" means
-   answers are still only on this phone; keep the page open with internet.
+     to finish early.
+5. **Take the phone back** and give the second test and the two questionnaires
+   on paper.
+6. **Check "Saved"** on the Home screen. "x waiting to sync" means records are
+   still only on this phone; keep the page open with internet.
 7. **Between participants**, the Home screen's "Continue a participant"
    list shows every participant on this device with their current step, in
    case a session needs to be resumed.
 
-Remote participants use `#/join`. It is closed until `remote_open` is set in
-the database, asks for no name and shows the cards on screen.
+Remote participants use `#/join`. They cannot fill in paper forms, so this needs
+`VITE_IN_APP_TESTS=1`. It is closed until `remote_open` is set in the database, asks for no name and shows the cards on screen.
 
 ## Study materials
 

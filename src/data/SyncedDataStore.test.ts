@@ -211,6 +211,19 @@ describe("SyncedDataStore", () => {
     expect(await store.listParticipants()).toEqual([]);
   });
 
+  it("uses the condition the facilitator chose", async () => {
+    const store = newPhone();
+    const conditions = [];
+    for (const condition of ["sheet", "cards", undefined] as const) {
+      const p = await store.registerParticipant({ ...person(), condition });
+      conditions.push(p.condition);
+    }
+    // The third one is automatic: number 3 belongs to the information sheet.
+    expect(conditions).toEqual(["sheet", "cards", "sheet"]);
+    const rows = await db.query("select condition from public.participants order by number");
+    expect(rows.rows.map((r) => (r as { condition: string }).condition)).toEqual(conditions);
+  });
+
   it("always opens a demo with the cards", async () => {
     const store = newPhone();
     for (let i = 0; i < 3; i++) {

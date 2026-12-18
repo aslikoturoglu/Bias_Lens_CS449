@@ -50,14 +50,6 @@ export async function register(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
 }
 
-/** Opens the card screen directly, as the facilitator does for a live demo. */
-export async function startDemo(page: Page) {
-  await page.goto("./#/admin");
-  await page.getByLabel("Enter PIN").fill("1313");
-  await page.getByRole("button", { name: "Unlock" }).click();
-  await page.getByRole("button", { name: "Demo participant" }).click();
-}
-
 const LENSES = [
   "Stereotype",
   "Unsupported assumption",
@@ -119,9 +111,9 @@ export async function completeAllCards(page: Page, onScreen: boolean) {
     ).toBeVisible();
     await page
       .getByRole("button", {
-        name: i === SCENARIO_LENSES.length - 1 ? "Finish the cards" : "Next card",
+        name: i === SCENARIO_LENSES.length - 1 ? /^Finish (the cards|session)$/ : "Next card",
       })
       .click();
   }
-  await expect(page.getByRole("heading", { name: "Cards completed" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Cards completed|Thank you!)$/ })).toBeVisible();
 }

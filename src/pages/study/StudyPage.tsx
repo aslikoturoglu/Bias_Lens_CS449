@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import CenterMessage from "../../components/CenterMessage.tsx";
 import { useDataStore } from "../../data/context.tsx";
 import type {
@@ -9,6 +9,7 @@ import type {
   TestPoint,
   TestResponse,
 } from "../../data/types.ts";
+import { inAppTests, participantPath } from "../../lib/inAppTests.ts";
 import {
   currentStage,
   setForTestPoint,
@@ -100,6 +101,7 @@ export default function StudyPage() {
   }
 
   const { participant, tests } = data;
+  if (!inAppTests()) return <Navigate to={participantPath(participant)} replace />;
   const stage = currentStage(data);
 
   async function handleStepDone() {

@@ -7,6 +7,8 @@ import {
   register,
 } from "./helpers.ts";
 
+test.use({ baseURL: "http://localhost:5176/Bias_Lens_CS449/" });
+
 interface StoredRow {
   [field: string]: unknown;
 }

@@ -7,6 +7,7 @@ survives a dropped connection; only registration needs one.
 | Part | File |
 |---|---|
 | Tables, functions, access rules | `supabase/schema.sql` |
+| Changes for a database that already exists | `supabase/updates/` |
 | Answer key | `supabase/seed_answer_key.sql` (generated) |
 | Calls the website may make | `src/data/cloudApi.ts` |
 | Background copy with retries | `src/data/SyncedDataStore.ts` |
@@ -51,6 +52,9 @@ Conditions and set orders are balanced in blocks of four:
 | 2, 6, 10, … | sheet | B→A |
 | 3, 7, 11, … | sheet | A→B |
 | 4, 8, 12, … | cards | B→A |
+
+The facilitator can also choose the condition at sign-up. Use that for trying
+things out only: it breaks the balance of the blocks.
 
 In-person participants get P001–P499, remote ones P501–P899 and demos
 P901–P989. A demo started without a connection gets P999 downwards and stays on

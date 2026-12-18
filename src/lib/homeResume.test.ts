@@ -47,6 +47,11 @@ describe("resumeStatusLabel", () => {
     expect(resumeStatusLabel(p, 3, undefined)).toBe("Scenarios: 3/8");
   });
 
+  it("shows done once a sheet participant has completed", () => {
+    const p = makeParticipant({ condition: "sheet", status: "completed" });
+    expect(resumeStatusLabel(p, 0, undefined)).toBe("Information sheet: done");
+  });
+
   it("shows the current step outside the learning activity", () => {
     const p = makeParticipant({ condition: "sheet" });
     expect(resumeStatusLabel(p, 0, undefined, 0, "pre")).toBe("First reading test");

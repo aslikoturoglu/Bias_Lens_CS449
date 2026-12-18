@@ -19,12 +19,22 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "on-first-retry",
   },
-  webServer: {
-    command: "npm run dev -- --port 5174 --bypass-lock",
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: "npm run dev -- --port 5174 --bypass-lock",
+      url: BASE_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      // study-flow.spec.ts: the same app with the tests inside it.
+      command: "npm run dev -- --port 5176 --bypass-lock",
+      url: BASE_URL.replace("5174", "5176"),
+      env: { VITE_IN_APP_TESTS: "1" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
   projects: [
     {
       name: "chromium",

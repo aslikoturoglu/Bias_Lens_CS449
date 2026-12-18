@@ -76,7 +76,7 @@ export class TestCloudApi implements CloudApi {
 
   register: CloudApi["register"] = (input) =>
     this.call<CloudParticipant>(
-      "select public.register_participant($1, $2, $3, $4, $5, $6) as result",
+      "select public.register_participant($1, $2, $3, $4, $5, $6, $7) as result",
       [
         input.token,
         input.mode,
@@ -84,6 +84,7 @@ export class TestCloudApi implements CloudApi {
         JSON.stringify(input.consent),
         input.deviceId,
         input.facilitatorCode ?? null,
+        input.isDemo ? null : (input.condition ?? null),
       ],
     );
 

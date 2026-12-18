@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router";
 import { useDataStore } from "../data/context.tsx";
 import type { CardResult, LensChallengeResult, Participant } from "../data/types.ts";
 import { summarizeLensChallenges } from "../lib/lensProgress.ts";
+import { inAppTests } from "../lib/inAppTests.ts";
+import { UnsavedNotice } from "./study/StudyDone.tsx";
 
 export default function SummaryPage() {
   const { pid } = useParams<{ pid: string }>();
@@ -72,7 +74,9 @@ export default function SummaryPage() {
       >
         ✓
       </div>
-      <h1 className="text-xl font-bold text-slate-900">Cards completed</h1>
+      <h1 className="text-xl font-bold text-slate-900">
+        {inAppTests() ? "Cards completed" : "Thank you!"}
+      </h1>
       <p className="text-sm text-slate-700">
         <span aria-label={`Scenarios completed: ${results.length} of 8`}>
           Scenarios: {results.length}/8
@@ -86,16 +90,21 @@ export default function SummaryPage() {
         About {minutes} minute{minutes === 1 ? "" : "s"} spent on the
         scenario cards.
       </p>
+      <UnsavedNotice />
       <p className="text-sm text-slate-600">
-        Next is a second short reading test.
+        {inAppTests()
+          ? "Next is a second short reading test."
+          : "Please hand the phone back to the facilitator."}
       </p>
-      <Link
-        to={`/p/${participant.id}/study`}
-        replace
-        className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-      >
-        Continue
-      </Link>
+      {inAppTests() && (
+        <Link
+          to={`/p/${participant.id}/study`}
+          replace
+          className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+        >
+          Continue
+        </Link>
+      )}
     </main>
   );
 }

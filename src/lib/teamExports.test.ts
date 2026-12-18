@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CloudParticipantRow, CloudRecordRow } from "../data/teamApi.ts";
 import { groupByParticipant, teamCsvFiles } from "./teamExports.ts";
 
@@ -36,7 +36,21 @@ function files(records: CloudRecordRow[]) {
   );
 }
 
+beforeEach(() => vi.stubEnv("VITE_IN_APP_TESTS", "1"));
+afterEach(() => vi.unstubAllEnvs());
+
 describe("team exports", () => {
+  it("leaves out the test files when the tests are on paper", () => {
+    vi.stubEnv("VITE_IN_APP_TESTS", "");
+    expect(files([])["participants.csv"]).not.toMatch(/sus|preTest|stage/);
+    expect(Object.keys(files([]))).toEqual([
+      "participants.csv",
+      "card_results.csv",
+      "lens_results.csv",
+      "events.csv",
+    ]);
+  });
+
   it("reports the real number of days between post-test and day 7", () => {
     const csv = files([
       answer("post", "B", "2026-12-19T10:00:00Z"),

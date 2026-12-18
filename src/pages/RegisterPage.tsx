@@ -18,14 +18,19 @@ import {
   setOrderForParticipantId,
   validateFullName,
 } from "../lib/registration.ts";
+import { inAppTests, participantPath } from "../lib/inAppTests.ts";
 import { registrationErrorText } from "../lib/registrationError.ts";
 import { getFacilitatorCode, setFacilitatorCode } from "../lib/settings.ts";
 import { PRIMARY_BUTTON, TEXT_INPUT } from "../lib/ui.ts";
+import RegisteredNotice from "./RegisteredNotice.tsx";
 
 const CONDITIONS: { value: Condition; label: string }[] = [
   { value: "cards", label: "Cards (Bias Lens)" },
   { value: "sheet", label: "Information sheet" },
 ];
+
+/** Online only: the database balances the two groups. */
+const AUTOMATIC = { value: null, label: "Automatic" };
 
 function conditionOptionClass(selected: boolean): string {
   return `flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md border px-3 text-center text-sm font-medium ${
@@ -65,6 +70,7 @@ export default function RegisterPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<Participant | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +152,10 @@ export default function RegisterPage() {
         deviceId: getDeviceId(),
         consent: { ...consent, at: new Date().toISOString() },
         ...(online
-          ? { facilitatorCode: code.trim() }
+          ? {
+              facilitatorCode: code.trim(),
+              condition: chosenCondition ?? undefined,
+            }
           : { id: normalizedId, condition }),
       });
       if (online) setFacilitatorCode(code);
@@ -154,7 +163,8 @@ export default function RegisterPage() {
         participantId: participant.id,
         fullName: trimmedName,
       });
-      navigate(`/p/${participant.id}/study`);
+      if (online && !inAppTests()) setRegistered(participant);
+      else navigate(participantPath(participant));
     } catch (error) {
       if (error instanceof CloudError && error.code === "invalid_code") {
         setAskCode(true);
@@ -164,6 +174,7 @@ export default function RegisterPage() {
     }
   }
 
+  if (registered) return <RegisteredNotice participant={registered} />;
   if (loading) return <CenterMessage>Loading…</CenterMessage>;
 
   if (loadError) {
@@ -280,7 +291,7 @@ export default function RegisterPage() {
             </p>
             <button
               type="button"
-              onClick={() => navigate(`/p/${existingParticipant.id}/study`)}
+              onClick={() => navigate(participantPath(existingParticipant))}
               className={PRIMARY_BUTTON}
             >
               Continue {existingParticipant.id}
@@ -288,31 +299,39 @@ export default function RegisterPage() {
           </div>
         ) : (
           <>
-            {!online && (
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-slate-900">
-                  Condition
-                </span>
-                <div className="flex gap-3">
-                  {CONDITIONS.map(({ value, label }) => (
-                    <label
-                      key={value}
-                      className={conditionOptionClass(condition === value)}
-                    >
-                      <input
-                        type="radio"
-                        name="condition"
-                        value={value}
-                        checked={condition === value}
-                        onChange={() => setChosenCondition(value)}
-                        className="sr-only"
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium text-slate-900">
+                Condition
+              </span>
+              <div className="flex gap-3">
+                {(online ? [AUTOMATIC, ...CONDITIONS] : CONDITIONS).map(
+                  ({ value, label }) => {
+                    const selected = (online ? chosenCondition : condition) === value;
+                    return (
+                      <label
+                        key={label}
+                        className={conditionOptionClass(selected)}
+                      >
+                        <input
+                          type="radio"
+                          name="condition"
+                          checked={selected}
+                          onChange={() => setChosenCondition(value)}
+                          className="sr-only"
+                        />
+                        {label}
+                      </label>
+                    );
+                  },
+                )}
               </div>
-            )}
+              {online && (
+                <p className="text-sm text-slate-500">
+                  Keep "Automatic" for real participants so that both groups
+                  stay the same size.
+                </p>
+              )}
+            </div>
 
             <ConsentChecklist
               value={consent}

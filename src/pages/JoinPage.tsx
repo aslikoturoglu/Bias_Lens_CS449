@@ -5,6 +5,8 @@ import ConsentChecklist, {
 } from "../components/ConsentChecklist.tsx";
 import { useDataStore } from "../data/context.tsx";
 import { getDeviceId } from "../data/deviceId.ts";
+import type { Participant } from "../data/types.ts";
+import { participantPath } from "../lib/inAppTests.ts";
 import { registrationErrorText } from "../lib/registrationError.ts";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../lib/ui.ts";
 
@@ -14,7 +16,7 @@ export default function JoinPage() {
   const store = useDataStore();
   const navigate = useNavigate();
   const [token] = useState(() => crypto.randomUUID());
-  const [resumeId, setResumeId] = useState<string | null>(null);
+  const [resume, setResume] = useState<Participant | null>(null);
   const [consent, setConsent] = useState<ConsentAnswers>({
     informed: false,
     risksData: false,
@@ -31,7 +33,7 @@ export default function JoinPage() {
       const open = participants.find(
         (p) => p.mode === "remote" && p.status !== "ended_early" && !p.isDemo,
       );
-      if (!cancelled && open) setResumeId(open.id);
+      if (!cancelled && open) setResume(open);
     });
     return () => {
       cancelled = true;
@@ -52,7 +54,7 @@ export default function JoinPage() {
         deviceId: getDeviceId(),
         consent: { ...consent, at: new Date().toISOString() },
       });
-      navigate(`/p/${participant.id}/study`, { replace: true });
+      navigate(participantPath(participant), { replace: true });
     } catch (err) {
       setError(registrationErrorText(err));
       setSubmitting(false);
@@ -70,9 +72,9 @@ export default function JoinPage() {
         alone and without help from AI tools.
       </p>
 
-      {resumeId ? (
-        <Link to={`/p/${resumeId}/study`} className={SECONDARY_BUTTON}>
-          Continue where you left off ({resumeId})
+      {resume ? (
+        <Link to={participantPath(resume)} className={SECONDARY_BUTTON}>
+          Continue where you left off ({resume.id})
         </Link>
       ) : (
         <form
