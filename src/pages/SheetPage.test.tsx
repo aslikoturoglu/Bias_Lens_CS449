@@ -63,7 +63,10 @@ describe("SheetPage", () => {
     });
     expect(screen.getByText("9:57")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "I'm done reading" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Yes, submit", hidden: true }),
+    );
 
     expect(
       await screen.findByText("Please hand the phone back to the facilitator."),
