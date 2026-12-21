@@ -9,11 +9,13 @@ export default function PrivacyPage() {
       <div className="space-y-3 text-sm leading-relaxed text-slate-700">
         <p>
           If you take part in person, your name is recorded only in a separate
-          contact list on the phone used for the session. It is used for the
-          one-week follow-up, is not uploaded, is never shared with an AI service,
-          and is deleted after the follow-up. If you take part online, we do not ask for your name. Your
-          answers are stored under a participant code (like "P001"), never
-          with your name.
+          contact list, on the phone used for the session and in the
+          access-restricted study database that only the project team can
+          read. It is kept apart from your answers, is used only for the
+          one-week follow-up, is never shared with an AI service, and is
+          deleted after the follow-up. If you take part online, we do not ask
+          for your name. Your answers are stored under a participant code (like
+          "P001"), never with your name.
         </p>
         <p>
           The phone camera is used only to read the QR code on each card. No

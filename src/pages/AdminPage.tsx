@@ -22,7 +22,7 @@ function AdminDashboard() {
     cardResults: [],
     lensResults: [],
   });
-  const [names, setNames] = useState<Map<string, string>>(new Map());
+  const [localNames, setLocalNames] = useState<Map<string, string> | null>(null);
   const [showNames, setShowNames] = useState(false);
   const [loading, setLoading] = useState(true);
   const [demoError, setDemoError] = useState<string | null>(null);
@@ -67,13 +67,24 @@ function AdminDashboard() {
     () => (teamData ? mergeViews(teamDataToView(teamData), local) : local),
     [teamData, local],
   );
+  // The team's contact list, corrected by whatever this phone holds.
+  const names = useMemo(
+    () =>
+      new Map([
+        ...(teamData?.contacts ?? []).map(
+          (c) => [c.participant_id, c.full_name] as const,
+        ),
+        ...(localNames ?? []),
+      ]),
+    [teamData, localNames],
+  );
 
   async function handleToggleShowNames() {
     const next = !showNames;
     setShowNames(next);
-    if (next && names.size === 0) {
+    if (next && localNames === null) {
       const contacts = await store.listContacts();
-      setNames(new Map(contacts.map((c) => [c.participantId, c.fullName])));
+      setLocalNames(new Map(contacts.map((c) => [c.participantId, c.fullName])));
     }
   }
 

@@ -128,6 +128,7 @@ describe("what a website visitor can reach", () => {
     "study_settings",
     "facilitators",
     "id_counters",
+    "contacts",
   ])("cannot read or change %s", async (table) => {
     await register();
     for (const role of ["anon", "authenticated"] as const) {
@@ -173,6 +174,51 @@ describe("what a website visitor can reach", () => {
     await expect(
       push(token, [{ ...record(id), kind: "contact" }]),
     ).rejects.toThrow(/check constraint/);
+  });
+});
+
+describe("save_contact", () => {
+  const save = (token: string, name: string | null) =>
+    queryAs(db, "anon", "select public.save_contact($1, $2)", [token, name]);
+
+  it("keeps the name in the separate contact list, readable by the team only", async () => {
+    const { id, token } = await register();
+    await save(token, "  Jane Doe ");
+    await save(token, "Jane Roe");
+    const team = await queryAs(
+      db,
+      "authenticated",
+      "select participant_id, full_name from public.contacts",
+      [],
+      FACILITATOR_ID,
+    );
+    expect(team).toEqual([{ participant_id: id, full_name: "Jane Roe" }]);
+    const elsewhere = await db.query(
+      "select (select json_agg(p) from public.participants p)::text as dump",
+    );
+    expect(JSON.stringify(elsewhere.rows)).not.toContain("Jane");
+  });
+
+  it("needs the participant's own token and a real name", async () => {
+    const { token } = await register();
+    await expect(save(crypto.randomUUID(), "Jane Doe")).rejects.toThrow("unknown_token");
+    await expect(save(token, "   ")).rejects.toThrow("invalid_name");
+    await expect(save(token, null)).rejects.toThrow("invalid_name");
+    await expect(save(token, "x".repeat(201))).rejects.toThrow("invalid_name");
+  });
+
+  it("is deleted with the participant", async () => {
+    const { id, token } = await register();
+    await save(token, "Jane Doe");
+    await queryAs(
+      db,
+      "authenticated",
+      "delete from public.participants where id = $1",
+      [id],
+      FACILITATOR_ID,
+    );
+    const { rows } = await db.query("select count(*)::int as n from public.contacts");
+    expect(rows).toEqual([{ n: 0 }]);
   });
 });
 

@@ -2,7 +2,9 @@ import { formatParticipantId } from "../lib/registration.ts";
 import { CloudError, type CloudApi } from "./cloudApi.ts";
 import { LocalDataStore, type UnsyncedBatch } from "./LocalDataStore.ts";
 import type {
+  Contact,
   Day7Access,
+  NewContactInput,
   Participant,
   RegisterParticipantInput,
   SyncStatus,
@@ -78,6 +80,41 @@ export class SyncedDataStore extends LocalDataStore {
         return this.createOfflineDemo(input);
       }
       throw error;
+    }
+  }
+
+  /** The name goes to the team's separate contact list right away, so the
+   * team sees it on every phone. Names saved before this existed are never
+   * sent: those participants were told their name stays on the phone. */
+  override async upsertContact(input: NewContactInput): Promise<Contact> {
+    const contact = await super.upsertContact(input);
+    const participant = await this.getParticipant(input.participantId);
+    if (participant?.token) {
+      await this.sendContact(participant.token, contact.fullName, 0);
+    }
+    return contact;
+  }
+
+  private async sendContact(
+    token: string,
+    fullName: string,
+    attempt: number,
+  ): Promise<void> {
+    try {
+      await this.cloud.saveContact(token, fullName);
+    } catch (error) {
+      // The name is safe on the phone either way; only a dead network is
+      // worth another try.
+      if (
+        error instanceof CloudError &&
+        error.code === "offline" &&
+        attempt < RETRY_DELAYS_MS.length
+      ) {
+        setTimeout(
+          () => void this.sendContact(token, fullName, attempt + 1),
+          RETRY_DELAYS_MS[attempt],
+        );
+      }
     }
   }
 

@@ -109,6 +109,13 @@ export class TestCloudApi implements CloudApi {
     await this.afterPush();
   };
 
+  saveContact: CloudApi["saveContact"] = async (token, fullName) => {
+    await this.call<boolean>("select public.save_contact($1, $2) as result", [
+      token,
+      fullName,
+    ]);
+  };
+
   day7: CloudApi["day7"] = (token) =>
     this.call<CloudDay7 | null>("select public.day7_lookup($1) as result", [
       token,

@@ -54,6 +54,7 @@ describe("team view", () => {
         record("event", { id: "e1", participantId: "P007" }),
       ],
       answerKey: [],
+      contacts: [],
     });
     expect(view.participants).toEqual([
       expect.objectContaining({
@@ -81,6 +82,7 @@ describe("team view", () => {
         record("session", session("s2", "P007", "2026-12-21T13:30:00Z")),
       ],
       answerKey: [],
+      contacts: [],
     });
     const localOnly: Participant = {
       ...online.participants[0],

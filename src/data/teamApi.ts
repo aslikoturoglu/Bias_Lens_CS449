@@ -29,10 +29,17 @@ export interface CloudRecordRow {
   data: object;
 }
 
+export interface CloudContactRow {
+  participant_id: string;
+  full_name: string;
+}
+
 export interface TeamData {
   participants: CloudParticipantRow[];
   records: CloudRecordRow[];
   answerKey: AnswerKeyItem[];
+  /** Names of in-person participants. Never put them in an export file. */
+  contacts: CloudContactRow[];
 }
 
 const PAGE_SIZE = 1000;
@@ -76,12 +83,19 @@ export class TeamApi {
   }
 
   async loadAll(): Promise<TeamData> {
-    const [participants, records, answerKey] = await Promise.all([
+    const [participants, records, answerKey, contacts] = await Promise.all([
       this.readTable<CloudParticipantRow>("participants", "number"),
       this.readTable<CloudRecordRow>("records", "id"),
       this.readTable<AnswerKeyItem>("answer_key", "item_id"),
+      // A database without the contact list still shows everything else.
+      this.readTable<CloudContactRow>("contacts", "participant_id").catch(
+        (error: unknown) => {
+          if (error instanceof SignedOutError) throw error;
+          return [];
+        },
+      ),
     ]);
-    return { participants, records, answerKey };
+    return { participants, records, answerKey, contacts };
   }
 
   async deleteParticipant(id: string): Promise<void> {

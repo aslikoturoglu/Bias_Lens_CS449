@@ -191,7 +191,7 @@ describe("SyncedDataStore", () => {
     expect((await cloudRows()).map((r) => r.data.participantId)).toEqual([other.id]);
   });
 
-  it("never sends the participant's name", async () => {
+  it("sends the name only to the separate contact list", async () => {
     const store = newPhone();
     const p = await store.registerParticipant(person());
     await store.upsertContact({ participantId: p.id, fullName: "Jane Doe" });
@@ -202,6 +202,28 @@ describe("SyncedDataStore", () => {
     );
     expect(JSON.stringify(everything.rows)).toContain(p.id);
     expect(JSON.stringify(everything.rows)).not.toContain("Jane");
+    const { rows } = await db.query("select participant_id, full_name from public.contacts");
+    expect(rows).toEqual([{ participant_id: p.id, full_name: "Jane Doe" }]);
+  });
+
+  it("keeps the name on the phone when the contact list cannot be reached", async () => {
+    const store = newPhone();
+    const p = await store.registerParticipant(person());
+    cloud.online = false;
+    await store.upsertContact({ participantId: p.id, fullName: "Jane Doe" });
+    expect((await store.getContact(p.id))?.fullName).toBe("Jane Doe");
+    const { rows } = await db.query("select count(*)::int as n from public.contacts");
+    expect(rows).toEqual([{ n: 0 }]);
+  });
+
+  it("never sends a name saved without the database (offline demo)", async () => {
+    const store = newPhone();
+    cloud.online = false;
+    const demo = await store.registerParticipant(person({ isDemo: true }));
+    cloud.online = true;
+    await store.upsertContact({ participantId: demo.id, fullName: "Demo participant" });
+    const { rows } = await db.query("select count(*)::int as n from public.contacts");
+    expect(rows).toEqual([{ n: 0 }]);
   });
 
   it("does not invent an ID when registration cannot reach the database", async () => {

@@ -288,8 +288,8 @@ export default function ParticipantsTable({
       )}
       {allPhones && showNames && (
         <p className="text-sm text-slate-500">
-          Names are kept only on the phone that registered the person, so other
-          phones&apos; participants show no name here.
+          Names of people registered on another phone before 22 December 2026
+          stay on that phone only, so they show no name here.
         </p>
       )}
 

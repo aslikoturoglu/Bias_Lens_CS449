@@ -10,7 +10,8 @@ read the AI-generated text, scan a lens card to diagnose it (stereotype /
 unsupported assumption / missing perspective / no issue), mark problem
 sentences, request a revision, compare to the intended answer. Compares
 against a baseline "read an information sheet" condition. Deployed as a
-static site on GitHub Pages; all data stored locally on the device for now.
+static site (Vercel); data is stored on the phone first and copied to a shared
+Supabase database (`docs/DATABASE_PLAN.md`).
 
 ## Content is data, not code
 
@@ -45,15 +46,17 @@ before every commit.** Never commit a broken build.
 
 - Every read/write goes through the `DataStore` interface
   (`src/data/DataStore.ts`) — components use it via a React context/hook,
-  **never Dexie directly**. `LocalDataStore` (Dexie) is the only
-  implementation now; `RemoteDataStore` is a stub for later. Swapping to a
-  real backend later must only need a new `DataStore` implementation + an env
-  var, no component changes.
+  **never Dexie directly**. `LocalDataStore` (Dexie) keeps everything on
+  the phone; `SyncedDataStore` extends it with a background copy to Supabase
+  (`VITE_DATA_BACKEND=remote`).
+- The answer key must never be imported by `src/` code that ships; it lives in
+  the database only.
 - All records carry `schemaVersion: 1`, `createdAt`, `updatedAt`,
-  `syncedAt: null`.
-- Participant **names live only in the `contacts` table**, never in events,
-  card results, study exports, logs or URLs. The flow screens' top bar shows
-  the participant ID, never the name.
+  `syncedAt` (null until the online database has the record).
+- Participant **names live only in the `contacts` table** (on the phone, and
+  online in the separate `contacts` table only the team can read), never in
+  events, card results, records, study exports, logs or URLs. The flow
+  screens' top bar shows the participant ID, never the name.
 - Camera frames are never stored or transmitted anywhere.
 - CSV exports are UTF-8 with BOM (so Excel opens Turkish characters
   correctly). `contacts.csv` carries a "contains names" warning before

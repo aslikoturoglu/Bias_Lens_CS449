@@ -4,8 +4,10 @@
 --
 -- Security model: the public site only holds the publishable key, which maps
 -- to the "anon" role. That role has NO access to any table. It can only call
--- three functions, and every write needs the participant's secret token.
--- Names are never stored here.
+-- four functions, and every write needs the participant's secret token.
+-- Names never enter participants or records: an in-person participant's name
+-- sits alone in contacts, which only facilitators can read. Empty it after
+-- the one-week follow-up (consent form: the contact list is then deleted).
 
 -- ---------------------------------------------------------------- tables --
 
@@ -37,6 +39,13 @@ create table public.records (
   received_at        timestamptz not null default now()
 );
 create index records_participant_kind on public.records (participant_id, kind);
+
+-- The separate contact list: who is behind a participant ID.
+create table public.contacts (
+  participant_id  text primary key references public.participants (id) on delete cascade,
+  full_name       text not null check (length(full_name) between 1 and 200),
+  updated_at      timestamptz not null default now()
+);
 
 -- Last number handed out per range. Numbers are never reused, so a phone can
 -- never receive an ID it already holds for somebody else.
@@ -220,6 +229,27 @@ begin
 end
 $$;
 
+-- Stores (or corrects) the name of the participant who owns the token.
+create function public.save_contact(p_token uuid, p_full_name text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id   text;
+  v_name text := btrim(coalesce(p_full_name, ''));
+begin
+  select id into v_id from public.participants where token = p_token;
+  if v_id is null then
+    raise exception 'unknown_token';
+  end if;
+  if length(v_name) = 0 or length(v_name) > 200 then
+    raise exception 'invalid_name';
+  end if;
+  insert into public.contacts (participant_id, full_name) values (v_id, v_name)
+  on conflict (participant_id) do update
+     set full_name = excluded.full_name, updated_at = now();
+  return true;
+end
+$$;
+
 -- What the day-7 page needs to know about the owner of a link.
 create function public.day7_lookup(p_token uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -246,14 +276,17 @@ alter table public.id_counters    enable row level security;
 alter table public.study_settings enable row level security;
 alter table public.answer_key     enable row level security;
 alter table public.facilitators   enable row level security;
+alter table public.contacts       enable row level security;
 
 revoke all on public.participants, public.records, public.id_counters,
-              public.study_settings, public.answer_key, public.facilitators
+              public.study_settings, public.answer_key, public.facilitators,
+              public.contacts
   from public, anon, authenticated;
 
 grant select, delete on public.participants to authenticated;
 grant select         on public.records      to authenticated;
 grant select         on public.answer_key   to authenticated;
+grant select         on public.contacts     to authenticated;
 
 create policy "facilitators read participants" on public.participants
   for select to authenticated using (public.is_facilitator());
@@ -263,6 +296,8 @@ create policy "facilitators read records" on public.records
   for select to authenticated using (public.is_facilitator());
 create policy "facilitators read answer key" on public.answer_key
   for select to authenticated using (public.is_facilitator());
+create policy "facilitators read contacts" on public.contacts
+  for select to authenticated using (public.is_facilitator());
 
 -- New functions are executable by everyone unless this is revoked first.
 revoke execute on function
@@ -270,12 +305,14 @@ revoke execute on function
   public.is_facilitator(),
   public.register_participant(uuid, text, boolean, jsonb, text, text, text),
   public.push_records(uuid, jsonb, text, timestamptz),
+  public.save_contact(uuid, text),
   public.day7_lookup(uuid)
   from public, anon, authenticated;
 
 grant execute on function
   public.register_participant(uuid, text, boolean, jsonb, text, text, text),
   public.push_records(uuid, jsonb, text, timestamptz),
+  public.save_contact(uuid, text),
   public.day7_lookup(uuid)
   to anon, authenticated;
 grant execute on function public.is_facilitator() to authenticated;

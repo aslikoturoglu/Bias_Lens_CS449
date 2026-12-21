@@ -30,7 +30,12 @@ const key = [
 ];
 
 function files(records: CloudRecordRow[]) {
-  const people = groupByParticipant({ participants: [person], records, answerKey: key });
+  const people = groupByParticipant({
+    participants: [person],
+    records,
+    answerKey: key,
+    contacts: [{ participant_id: "P001", full_name: "Jane Doe" }],
+  });
   return Object.fromEntries(
     teamCsvFiles(people, key).map((f) => [f.name, f.content()]),
   );
@@ -40,6 +45,12 @@ beforeEach(() => vi.stubEnv("VITE_IN_APP_TESTS", "1"));
 afterEach(() => vi.unstubAllEnvs());
 
 describe("team exports", () => {
+  it("never puts a name in a file", () => {
+    for (const content of Object.values(files([answer("pre", "A", "2026-12-19T10:00:00Z")]))) {
+      expect(content).not.toContain("Jane");
+    }
+  });
+
   it("leaves out the test files when the tests are on paper", () => {
     vi.stubEnv("VITE_IN_APP_TESTS", "");
     expect(files([])["participants.csv"]).not.toMatch(/sus|preTest|stage/);

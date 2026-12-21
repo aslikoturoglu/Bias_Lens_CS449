@@ -23,6 +23,11 @@ survives a dropped connection; only registration needs one.
 - `records`: one row per answer, questionnaire, card result, lens result,
   session or event, with the record itself as JSON. Sending the same record
   twice updates it instead of creating a copy.
+- `contacts`: the separate contact list, participant ID and name only, for
+  in-person participants registered from 22 December 2026. Only the team can
+  read it; it never goes into an export. Empty it after the one-week
+  follow-up (`delete from public.contacts;`), as the consent form promises.
+  Older names stay on the phone that registered the person.
 - `answer_key`: correct answers of test sets A, B and C. Never part of the
   website.
 - `facilitators`, `study_settings`, `id_counters`: who may read the data, the
@@ -80,5 +85,6 @@ started.
 
 ## Withdrawal
 
-Delete the participant in **Team data** (removes every record for the whole
-team) and on the phone that was used (removes the local copy and the name).
+Sign in with the team account and delete the participant in the facilitator
+list (removes every record and the name for the whole team), then on the phone
+that was used (removes the local copy).

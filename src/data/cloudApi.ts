@@ -20,12 +20,14 @@ export interface CloudDay7 extends CloudParticipant {
 }
 
 /**
- * The only three things the public website can ask the online database to do
+ * The only four things the public website can ask the online database to do
  * (see supabase/schema.sql).
  */
 export interface CloudApi {
   register(input: RegisterParticipantInput): Promise<CloudParticipant>;
   push(batch: UnsyncedBatch): Promise<void>;
+  /** Into the separate contact list, never next to the answers. */
+  saveContact(token: string, fullName: string): Promise<void>;
   day7(token: string): Promise<CloudDay7 | null>;
 }
 
@@ -80,6 +82,10 @@ export class SupabaseCloudApi implements CloudApi {
       p_status: batch.status?.value ?? null,
       p_status_at: batch.status?.updatedAt ?? null,
     });
+  }
+
+  async saveContact(token: string, fullName: string): Promise<void> {
+    await this.rpc("save_contact", { p_token: token, p_full_name: fullName });
   }
 
   day7(token: string): Promise<CloudDay7 | null> {
