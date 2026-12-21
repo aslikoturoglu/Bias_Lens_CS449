@@ -4,6 +4,7 @@ import AdminGate from "../../components/AdminGate.tsx";
 import { getLensChallenge } from "../../content/lensChallenges.ts";
 import { getLens, getScenario } from "../../content/scenarios.ts";
 import { useDataStore } from "../../data/context.tsx";
+import { teamApi } from "../../data/teamApi.ts";
 import type {
   CardResult,
   LensChallengeResult,
@@ -11,6 +12,7 @@ import type {
   Session,
 } from "../../data/types.ts";
 import { summarizeLensChallenges } from "../../lib/lensProgress.ts";
+import { teamDataToView } from "../../lib/teamView.ts";
 import {
   AttemptStatusBadge,
   CorrectnessBadge,
@@ -269,14 +271,15 @@ function ParticipantDetailDashboard() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [results, setResults] = useState<CardResult[]>([]);
   const [lensResults, setLensResults] = useState<LensChallengeResult[]>([]);
+  const [onThisPhone, setOnThisPhone] = useState(true);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!pid) return;
     let cancelled = false;
     (async () => {
-      const p = await store.getParticipant(pid);
-      const [s, r, lr] = await Promise.all([
+      let p = await store.getParticipant(pid);
+      let [s, r, lr] = await Promise.all([
         store.listSessionsByParticipant(pid),
         store.listCardResults({ participantId: pid, includeDemo: true }),
         store.listLensChallengeResults({
@@ -284,7 +287,23 @@ function ParticipantDetailDashboard() {
           includeDemo: true,
         }),
       ]);
+      const local = p !== undefined;
+      // Registered on another phone: read the team's copy instead.
+      if (!local && store.backend === "remote" && teamApi.isSignedIn()) {
+        try {
+          const view = teamDataToView(await teamApi.loadAll());
+          const own = <T extends { participantId: string }>(rows: T[]) =>
+            rows.filter((row) => row.participantId === pid);
+          p = view.participants.find((row) => row.id === pid);
+          s = own(view.sessions);
+          r = own(view.cardResults);
+          lr = own(view.lensResults);
+        } catch {
+          // Signed out or offline: show "not found" as before.
+        }
+      }
       if (!cancelled) {
+        setOnThisPhone(local);
         setParticipant(p ?? null);
         setSessions(
           [...s].sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1)),
@@ -324,7 +343,8 @@ function ParticipantDetailDashboard() {
   }
 
   const resumable =
-    participant.status === "registered" || participant.status === "in_progress";
+    onThisPhone &&
+    (participant.status === "registered" || participant.status === "in_progress");
   const lensSummary = summarizeLensChallenges(lensResults);
 
   const attemptGroups: AttemptGroup[] = sessions.map((session, index) => ({
@@ -352,6 +372,7 @@ function ParticipantDetailDashboard() {
         <span>Condition: {participant.condition}</span>
         <span>Set order: {participant.setOrder}</span>
         <span>Status: {participant.status}</span>
+        {!onThisPhone && <span>Registered on another phone</span>}
         <span>{attemptGroups.length} attempt{attemptGroups.length === 1 ? "" : "s"}</span>
         <span>{results.length} / 8 scenarios completed overall</span>
         <span>

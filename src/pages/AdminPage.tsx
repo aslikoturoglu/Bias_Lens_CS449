@@ -1,17 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import AdminGate from "../components/AdminGate.tsx";
 import { useDataStore } from "../data/context.tsx";
-import type {
-  CardResult,
-  LensChallengeResult,
-  Participant,
-  Session,
-} from "../data/types.ts";
 import { getDeviceId } from "../data/deviceId.ts";
+import { SignedOutError, teamApi, type TeamData } from "../data/teamApi.ts";
 import { participantPath } from "../lib/inAppTests.ts";
 import { registrationErrorText } from "../lib/registrationError.ts";
 import { getFacilitatorCode } from "../lib/settings.ts";
+import { mergeViews, teamDataToView, type ParticipantView } from "../lib/teamView.ts";
 import ExportsPanel from "./admin/ExportsPanel.tsx";
 import ParticipantsTable from "./admin/ParticipantsTable.tsx";
 import SettingsPanel from "./admin/SettingsPanel.tsx";
@@ -20,34 +16,57 @@ import TeamDataPanel from "./admin/TeamDataPanel.tsx";
 function AdminDashboard() {
   const store = useDataStore();
   const navigate = useNavigate();
-  const [participants, setParticipants] = useState<Participant[]>([]);
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [cardResults, setCardResults] = useState<CardResult[]>([]);
-  const [lensResults, setLensResults] = useState<LensChallengeResult[]>([]);
+  const [local, setLocal] = useState<ParticipantView>({
+    participants: [],
+    sessions: [],
+    cardResults: [],
+    lensResults: [],
+  });
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [showNames, setShowNames] = useState(false);
   const [loading, setLoading] = useState(true);
   const [demoError, setDemoError] = useState<string | null>(null);
+  const remote = store.backend === "remote";
+  const [signedIn, setSignedIn] = useState(() => remote && teamApi.isSignedIn());
+  const [teamData, setTeamData] = useState<TeamData | null>(null);
+  const [teamError, setTeamError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const [p, s, r, lr] = await Promise.all([
+    const [participants, sessions, cardResults, lensResults] = await Promise.all([
       store.listParticipants(),
       store.listAllSessions(),
       store.listCardResults({ includeDemo: true }),
       store.listLensChallengeResults({ includeDemo: true }),
     ]);
-    setParticipants(p);
-    setSessions(s);
-    setCardResults(r);
-    setLensResults(lr);
+    setLocal({ participants, sessions, cardResults, lensResults });
+    if (signedIn) {
+      try {
+        setTeamData(await teamApi.loadAll());
+        setTeamError(null);
+      } catch (e) {
+        if (e instanceof SignedOutError) {
+          setSignedIn(false);
+          setTeamData(null);
+        } else {
+          setTeamError(
+            "Could not load the study database, so only this phone is listed. Try Refresh in a moment.",
+          );
+        }
+      }
+    }
     setLoading(false);
-  }, [store]);
+  }, [store, signedIn]);
 
   useEffect(() => {
     void (async () => {
       await reload();
     })();
   }, [reload]);
+
+  const shown = useMemo(
+    () => (teamData ? mergeViews(teamDataToView(teamData), local) : local),
+    [teamData, local],
+  );
 
   async function handleToggleShowNames() {
     const next = !showNames;
@@ -59,6 +78,18 @@ function AdminDashboard() {
   }
 
   async function handleDelete(participantId: string) {
+    if (teamData) {
+      try {
+        await teamApi.deleteParticipant(participantId);
+      } catch (e) {
+        if (e instanceof SignedOutError) {
+          setSignedIn(false);
+          setTeamData(null);
+        }
+        setTeamError(`Could not delete ${participantId} from the study database.`);
+        return;
+      }
+    }
     await store.deleteParticipant(participantId);
     await reload();
   }
@@ -130,19 +161,34 @@ function AdminDashboard() {
         </p>
       )}
 
-      {store.backend === "remote" && <TeamDataPanel />}
+      {remote && (
+        <TeamDataPanel
+          signedIn={signedIn}
+          data={teamData}
+          error={teamError}
+          onSignedIn={() => setSignedIn(true)}
+          onSignOut={() => {
+            teamApi.signOut();
+            setSignedIn(false);
+            setTeamData(null);
+            setTeamError(null);
+          }}
+        />
+      )}
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>
       ) : (
         <ParticipantsTable
-          participants={participants}
-          sessions={sessions}
-          cardResults={cardResults}
-          lensResults={lensResults}
+          participants={shown.participants}
+          sessions={shown.sessions}
+          cardResults={shown.cardResults}
+          lensResults={shown.lensResults}
           names={names}
           showNames={showNames}
+          allPhones={teamData !== null}
           onToggleShowNames={() => void handleToggleShowNames()}
+          onRefresh={() => void reload()}
           onOpen={(p) => navigate(`/admin/participant/${p.id}`)}
           onDelete={(id) => void handleDelete(id)}
         />

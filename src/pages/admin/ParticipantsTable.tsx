@@ -58,6 +58,8 @@ function buildGroups(
       .filter((s) => s.participantId === participant.id)
       .sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1));
 
+    // The information-sheet group has no card attempts, so its own status
+    // (finished, stopped early...) is the only progress there is.
     if (ownSessions.length === 0) {
       return {
         participant,
@@ -66,7 +68,7 @@ function buildGroups(
             key: `${participant.id}-not-started`,
             attemptNumber: null,
             session: null,
-            status: "registered",
+            status: participant.status,
             startedAt: null,
             scenarioCount: 0,
             accuracy: null,
@@ -175,7 +177,9 @@ export default function ParticipantsTable({
   lensResults,
   names,
   showNames,
+  allPhones,
   onToggleShowNames,
+  onRefresh,
   onOpen,
   onDelete,
 }: {
@@ -185,16 +189,20 @@ export default function ParticipantsTable({
   lensResults: LensChallengeResult[];
   names: Map<string, string>;
   showNames: boolean;
+  /** True when the list holds every phone's participants from the database. */
+  allPhones: boolean;
   onToggleShowNames: () => void;
+  onRefresh: () => void;
   onOpen: (participant: Participant) => void;
   onDelete: (participantId: string) => void;
 }) {
   const [pendingDelete, setPendingDelete] = useState<Participant | null>(null);
   const [filter, setFilter] = useState<ConditionFilter>("all");
+  const [includeDemo, setIncludeDemo] = useState(false);
   const [page, setPage] = useState(0);
-  const [pageResetFor, setPageResetFor] = useState<ConditionFilter>(filter);
-  if (filter !== pageResetFor) {
-    setPageResetFor(filter);
+  const [pageResetFor, setPageResetFor] = useState(`${filter} ${includeDemo}`);
+  if (`${filter} ${includeDemo}` !== pageResetFor) {
+    setPageResetFor(`${filter} ${includeDemo}`);
     setPage(0);
   }
 
@@ -202,9 +210,13 @@ export default function ParticipantsTable({
     () =>
       [...participants]
         .filter((p) => filter === "all" || p.condition === filter)
+        .filter((p) => includeDemo || !p.isDemo)
         .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-    [participants, filter],
+    [participants, filter, includeDemo],
   );
+  const emptyText = allPhones
+    ? "No participants yet."
+    : "No participants on this device yet.";
 
   const groups = useMemo(
     () => buildGroups(filtered, sessions, cardResults, lensResults),
@@ -232,23 +244,54 @@ export default function ParticipantsTable({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Participants on this device
+            {allPhones ? "All participants (all phones)" : "Participants on this device"}
           </h2>
           <p className="text-sm text-slate-500">
             {filtered.length} participant{filtered.length === 1 ? "" : "s"} ·{" "}
             {totalAttempts} attempt{totalAttempts === 1 ? "" : "s"}
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={showNames}
-            onChange={onToggleShowNames}
-            className="h-4 w-4"
-          />
-          Show names
-        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={includeDemo}
+              onChange={(e) => setIncludeDemo(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Show demo
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={showNames}
+              onChange={onToggleShowNames}
+              className="h-4 w-4"
+            />
+            Show names
+          </label>
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-900"
+          >
+            Refresh
+          </button>
+        </div>
       </div>
+
+      {!allPhones && (
+        <p className="text-sm text-slate-500">
+          Only participants registered on this phone are listed. Sign in with
+          the team account above to see every phone.
+        </p>
+      )}
+      {allPhones && showNames && (
+        <p className="text-sm text-slate-500">
+          Names are kept only on the phone that registered the person, so other
+          phones&apos; participants show no name here.
+        </p>
+      )}
 
       <div className="flex w-fit gap-1 rounded-md border border-slate-200 bg-slate-50 p-1">
         {FILTERS.map((f) => (
@@ -316,7 +359,9 @@ export default function ParticipantsTable({
                       <span className="text-sm font-semibold text-slate-900">
                         {row.attemptNumber
                           ? `Attempt ${row.attemptNumber}`
-                          : "Not started"}
+                          : p.condition === "sheet"
+                            ? "Information sheet"
+                            : "Not started"}
                       </span>
                       <AttemptStatusBadge status={row.status} />
                     </div>
@@ -355,7 +400,7 @@ export default function ParticipantsTable({
         })}
         {filtered.length === 0 && (
           <p className="px-1 py-6 text-center text-sm text-slate-500">
-            No participants on this device yet.
+            {emptyText}
           </p>
         )}
       </div>
@@ -447,7 +492,7 @@ export default function ParticipantsTable({
                   colSpan={columnCount}
                   className="px-3 py-6 text-center text-sm text-slate-500"
                 >
-                  No participants on this device yet.
+                  {emptyText}
                 </td>
               </tr>
             )}
@@ -496,13 +541,12 @@ export default function ParticipantsTable({
       <Modal
         open={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
-        title="Delete participant?"
+        title={allPhones ? "Delete for the whole team?" : "Delete participant?"}
       >
         <p className="text-sm text-slate-700">
-          This permanently deletes participant {pendingDelete?.id}, including
-          their contact, sessions, card results, lens challenge results and
-          events. This cannot be undone. Their ID becomes available for a new
-          participant.
+          {allPhones
+            ? `This permanently deletes ${pendingDelete?.id ?? ""} and all their answers from the study database, and from this phone if it is here, for example when someone withdraws. Their copy on another phone stays until it is deleted there. This cannot be undone.`
+            : `This permanently deletes participant ${pendingDelete?.id ?? ""} from this phone, including their contact, sessions, card results, lens challenge results and events. This cannot be undone.`}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button

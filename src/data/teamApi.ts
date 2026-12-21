@@ -18,6 +18,8 @@ export interface CloudParticipantRow {
   consent: ConsentState;
   status: ParticipantStatus;
   created_at: string;
+  status_at?: string;
+  device_id?: string;
 }
 
 export interface CloudRecordRow {
@@ -114,3 +116,9 @@ export class TeamApi {
     return response;
   }
 }
+
+/** The one instance the facilitator pages share, so signing in once is enough. */
+export const teamApi = new TeamApi(
+  import.meta.env.VITE_SUPABASE_URL ?? "",
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+);

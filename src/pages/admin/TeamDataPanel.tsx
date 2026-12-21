@@ -1,34 +1,16 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import Modal from "../../components/Modal.tsx";
-import { SignedOutError, TeamApi, type TeamData } from "../../data/teamApi.ts";
+import { useMemo, useState, type FormEvent } from "react";
+import { teamApi as api, type TeamData } from "../../data/teamApi.ts";
 import { downloadText } from "../../lib/download.ts";
 import { inAppTests } from "../../lib/inAppTests.ts";
 import { day7Link, followUpDate, STAGE_NAMES } from "../../lib/studyProgress.ts";
 import { groupByParticipant, teamCsvFiles, type TeamParticipant } from "../../lib/teamExports.ts";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_INPUT } from "../../lib/ui.ts";
 
-const api = new TeamApi(
-  import.meta.env.VITE_SUPABASE_URL ?? "",
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
-);
-
-function stepLabel({ row, stage, cards }: TeamParticipant): string {
-  if (inAppTests()) {
-    return row.status === "ended_early"
-      ? `Stopped at: ${STAGE_NAMES[stage]}`
-      : STAGE_NAMES[stage];
-  }
-  const progress =
-    row.condition === "cards"
-      ? ` (${new Set(cards.map((c) => c.scenarioId)).size}/8)`
-      : "";
-  const names = {
-    registered: "Registered",
-    in_progress: "In progress",
-    completed: "Finished",
-    ended_early: "Stopped early",
-  };
-  return names[row.status] + progress;
+/** Only shown when the tests run in the app. */
+function stepLabel({ row, stage }: TeamParticipant): string {
+  return row.status === "ended_early"
+    ? `Stopped at: ${STAGE_NAMES[stage]}`
+    : STAGE_NAMES[stage];
 }
 
 function isFinished({ row, stage }: TeamParticipant): boolean {
@@ -57,7 +39,8 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       className="flex max-w-sm flex-col gap-3"
     >
       <p className="text-sm text-slate-600">
-        Sign in with the team account to see the data from all phones.
+        Sign in with the team account to see the participants from every
+        phone in the list below, not only this one.
       </p>
       <label className="text-sm font-medium text-slate-900">
         Email
@@ -91,35 +74,23 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   );
 }
 
-export default function TeamDataPanel() {
-  const [signedIn, setSignedIn] = useState(() => api.isSignedIn());
-  const [data, setData] = useState<TeamData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+/** Sign-in, the balance count and the team CSV files. The participant list
+ * itself is ParticipantsTable, which shows every phone once signed in. */
+export default function TeamDataPanel({
+  signedIn,
+  data,
+  error,
+  onSignedIn,
+  onSignOut,
+}: {
+  signedIn: boolean;
+  data: TeamData | null;
+  error: string | null;
+  onSignedIn: () => void;
+  onSignOut: () => void;
+}) {
   const [includeDemo, setIncludeDemo] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-
-  const run = useCallback(async (action: () => Promise<void>) => {
-    try {
-      await action();
-      setData(await api.loadAll());
-      setError(null);
-    } catch (e) {
-      if (e instanceof SignedOutError) {
-        setSignedIn(false);
-        setData(null);
-      } else {
-        setError("Could not load the study data. Try again in a moment.");
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!signedIn) return;
-    void (async () => {
-      await run(async () => {});
-    })();
-  }, [signedIn, run]);
 
   const people = useMemo(
     () =>
@@ -144,30 +115,13 @@ export default function TeamDataPanel() {
           Team data (all phones)
         </h2>
         {signedIn && (
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => void run(async () => {})}
-              className={SECONDARY_BUTTON}
-            >
-              Refresh
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                api.signOut();
-                setSignedIn(false);
-                setData(null);
-              }}
-              className={SECONDARY_BUTTON}
-            >
-              Sign out
-            </button>
-          </div>
+          <button type="button" onClick={onSignOut} className={SECONDARY_BUTTON}>
+            Sign out
+          </button>
         )}
       </div>
 
-      {!signedIn && <SignIn onSignedIn={() => setSignedIn(true)} />}
+      {!signedIn && <SignIn onSignedIn={onSignedIn} />}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
@@ -198,38 +152,34 @@ export default function TeamDataPanel() {
               onChange={(e) => setIncludeDemo(e.target.checked)}
               className="h-4 w-4"
             />
-            Include demo participants
+            Include demo participants in the files
           </label>
 
-          <div className="overflow-x-auto rounded-md border border-slate-200">
-            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                  <th className="px-3 py-2">ID</th>
-                  <th className="px-3 py-2">Mode</th>
-                  <th className="px-3 py-2">Condition</th>
-                  <th className="px-3 py-2">Order</th>
-                  <th className="px-3 py-2">Step</th>
-                  {inAppTests() && <th className="px-3 py-2">Day 7</th>}
-                  <th className="px-3 py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {people.map((person) => {
-                  const { row, scores } = person;
-                  return (
-                    <tr key={row.id} className="border-b border-slate-100">
-                      <td className="px-3 py-2 font-medium text-slate-900">
-                        {row.id}
-                        {row.is_demo && " (demo)"}
-                      </td>
-                      <td className="px-3 py-2">
-                        {row.mode === "remote" ? "Online" : "In person"}
-                      </td>
-                      <td className="px-3 py-2">{row.condition}</td>
-                      <td className="px-3 py-2">{row.set_order}</td>
-                      <td className="px-3 py-2">{stepLabel(person)}</td>
-                      {inAppTests() && (
+          {inAppTests() && (
+            <div className="overflow-x-auto rounded-md border border-slate-200">
+              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                    <th className="px-3 py-2">ID</th>
+                    <th className="px-3 py-2">Mode</th>
+                    <th className="px-3 py-2">Step</th>
+                    <th className="px-3 py-2">Day 7</th>
+                    <th className="px-3 py-2">Day-7 link</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {people.map((person) => {
+                    const { row, scores } = person;
+                    return (
+                      <tr key={row.id} className="border-b border-slate-100">
+                        <td className="px-3 py-2 font-medium text-slate-900">
+                          {row.id}
+                          {row.is_demo && " (demo)"}
+                        </td>
+                        <td className="px-3 py-2">
+                          {row.mode === "remote" ? "Online" : "In person"}
+                        </td>
+                        <td className="px-3 py-2">{stepLabel(person)}</td>
                         <td className="px-3 py-2">
                           {scores.day7
                             ? `${scores.day7.answered}/8 answered`
@@ -237,44 +187,33 @@ export default function TeamDataPanel() {
                               ? `due ${followUpDate(scores.post.completedAt).toLocaleDateString("en-GB")}`
                               : "—"}
                         </td>
-                      )}
-                      <td className="px-3 py-2">
-                        <div className="flex gap-2">
-                          {inAppTests() && (
-                            <button
-                              type="button"
-                              className={`${SECONDARY_BUTTON} px-2 text-xs`}
-                              onClick={() =>
-                                void navigator.clipboard
-                                  .writeText(day7Link(row.token))
-                                  .then(() => setCopiedId(row.id))
-                              }
-                            >
-                              {copiedId === row.id ? "Copied" : "Copy day-7 link"}
-                            </button>
-                          )}
+                        <td className="px-3 py-2">
                           <button
                             type="button"
-                            className="min-h-11 rounded-md border border-red-300 px-2 text-xs font-semibold text-red-700"
-                            onClick={() => setPendingDelete(row.id)}
+                            className={`${SECONDARY_BUTTON} px-2 text-xs`}
+                            onClick={() =>
+                              void navigator.clipboard
+                                .writeText(day7Link(row.token))
+                                .then(() => setCopiedId(row.id))
+                            }
                           >
-                            Delete
+                            {copiedId === row.id ? "Copied" : "Copy day-7 link"}
                           </button>
-                        </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {people.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
+                        No participants yet.
                       </td>
                     </tr>
-                  );
-                })}
-                {people.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="px-3 py-6 text-center text-slate-500">
-                      No participants yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2">
             {teamCsvFiles(people, data.answerKey).map(({ name, content }) => (
@@ -290,38 +229,6 @@ export default function TeamDataPanel() {
           </div>
         </>
       )}
-
-      <Modal
-        open={pendingDelete !== null}
-        onClose={() => setPendingDelete(null)}
-        title="Delete from the study database?"
-      >
-        <p className="text-sm text-slate-700">
-          This permanently deletes {pendingDelete} and all their answers for the
-          whole team, for example when someone withdraws. It cannot be undone.
-          Delete them on the phone they used as well.
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setPendingDelete(null)}
-            className={SECONDARY_BUTTON}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="min-h-11 rounded-md bg-red-700 px-4 text-sm font-semibold text-white"
-            onClick={() => {
-              const id = pendingDelete;
-              setPendingDelete(null);
-              if (id) void run(() => api.deleteParticipant(id));
-            }}
-          >
-            Delete for everyone
-          </button>
-        </div>
-      </Modal>
     </section>
   );
 }
