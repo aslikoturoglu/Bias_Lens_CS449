@@ -28,7 +28,7 @@ export default function Modal({
       ref={ref}
       onClose={onClose}
       onCancel={onClose}
-      className="w-[min(92vw,640px)] max-h-[85dvh] overflow-y-auto rounded-xl border border-slate-300 p-0 backdrop:bg-slate-900/50"
+      className="m-auto w-[min(92vw,640px)] max-h-[85dvh] overflow-y-auto rounded-xl border border-slate-300 p-0 backdrop:bg-slate-900/50"
     >
       <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
         <h2 className="text-base font-semibold text-slate-900">{title}</h2>
