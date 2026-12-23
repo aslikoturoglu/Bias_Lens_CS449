@@ -1,9 +1,11 @@
-import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 import { renderWithProviders } from "../test/renderWithProviders.tsx";
 import HomePage from "./HomePage.tsx";
 
 describe("HomePage", () => {
+  beforeEach(() => localStorage.clear());
+
   it("renders the app title", async () => {
     renderWithProviders(<HomePage />);
     expect(
@@ -107,5 +109,43 @@ describe("HomePage", () => {
       ).toBeInTheDocument(),
     );
     expect(screen.queryByText("P003")).not.toBeInTheDocument();
+  });
+
+  it("takes a participant off the list without deleting anything", async () => {
+    const { store, unmount } = renderWithProviders(<HomePage />);
+    unmount();
+    for (const id of ["P001", "P002"]) {
+      await store.createParticipant({
+        id,
+        condition: "cards",
+        setOrder: "A->B",
+        isDemo: false,
+        deviceId: "device-1",
+        consent: {
+          informed: true,
+          risksData: true,
+          voluntary: true,
+          adult: true,
+          at: new Date().toISOString(),
+        },
+      });
+    }
+
+    const first = renderWithProviders(<HomePage />, { store });
+    const remove = await screen.findByRole("button", { name: "Remove P001 from this list" });
+    fireEvent.click(remove);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel", hidden: true }));
+    expect(screen.getByRole("link", { name: /P001/ })).toBeInTheDocument();
+
+    fireEvent.click(remove);
+    fireEvent.click(screen.getByRole("button", { name: "Remove", hidden: true }));
+    expect(screen.queryByRole("link", { name: /P001/ })).toBeNull();
+    first.unmount();
+
+    // Still gone after coming back, and the record itself is untouched.
+    renderWithProviders(<HomePage />, { store });
+    expect(await screen.findByRole("link", { name: /P002/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /P001/ })).toBeNull();
+    expect((await store.getParticipant("P001"))?.id).toBe("P001");
   });
 });

@@ -122,7 +122,8 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
 7. **Between participants**, the Home screen's "Continue a participant"
    list shows the card participants on this device with their progress, in
    case a session needs to be resumed. An information-sheet session is resumed
-   from the participant's **Details** in the facilitator area.
+   from the participant's **Details** in the facilitator area. The bin button
+   takes someone off this list on that phone only; no answers are deleted.
 
 Remote participants use `#/join`. They cannot fill in paper forms, so this needs
 `VITE_IN_APP_TESTS=1`. It is closed until `remote_open` is set in the database, asks for no name and shows the cards on screen.
