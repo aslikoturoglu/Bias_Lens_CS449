@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19 (live study: online database, tests on paper). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
+Last updated: 2026-12-23 (card finish, reading clock and in-app test fixes). Kept up to date at the end of every phase — see `BUILD_PROMPT.md` §10 for the full phase plan.
 
 ## Implemented
 
@@ -72,6 +72,10 @@ Last updated: 2026-12-19 (live study: online database, tests on paper). Kept up 
 - Consent texts (`content/consent_form.md`, `content/consent_form_app.md`) now state the real durations of the protocol: about 35 minutes for the session and about 8 minutes for the day-7 form.
 
 **Live study** (branch `feature-live-study`)
+- The cards can be finished from every card screen once all 8 scenarios and 4 lenses are done, in any order. Before 2026-12-23 the Finish button appeared only after a scenario card, so participants whose last card was a lens had to use "End session" and are stored as `ended_early` although they did everything: judge those by their card results, not by status.
+- A repeated card no longer counts twice in the 8/8 and 4/4 counters.
+- The 10-minute reading clock runs from the saved start time, also after leaving the sheet.
+- With `VITE_IN_APP_TESTS=1`, participants who did the activity before the tests were in the app cannot start the first test ("Activity only, no tests"), and demo participants never get the tests.
 - Sign-up leads straight to the learning activity, as before; tests and questionnaires are on paper. After sign-up the facilitator sees the assigned ID, condition and set order for the paper forms.
 - Optional, off by default (`VITE_IN_APP_TESTS=1`): the whole session in the app (`#/p/:pid/study`): about you, first test, learning activity, second test, SUS, NASA-TLX, day-7 link. The step is worked out from what is saved, so a reload continues in place. Participants never see whether an answer was right.
 - Online database on Supabase with background sync, database-assigned IDs and balanced blocks of four; details in `docs/DATABASE_PLAN.md`.

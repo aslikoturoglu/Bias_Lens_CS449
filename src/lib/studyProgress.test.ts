@@ -39,6 +39,14 @@ describe("currentStage", () => {
     expect(currentStage({ forms: [{ form: "info" }], tests, sessions: [] })).toBe("pre");
   });
 
+  it("never offers the first test after the activity was already done", () => {
+    const sessions = [{ endedAt: "2026-12-21T10:00:00Z", endedEarly: false }];
+    expect(currentStage({ forms: [], tests: [], sessions })).toBe("untested");
+    expect(
+      currentStage({ forms: [{ form: "info" }], tests: test8("pre", 3), sessions }),
+    ).toBe("untested");
+  });
+
   it("does not treat an abandoned activity as finished", () => {
     expect(
       currentStage({

@@ -235,7 +235,8 @@ export default function RegisterPage() {
           />
           {online && (
             <p className="text-sm text-slate-500">
-              The name stays on this phone. It is not sent to the database.
+              The name goes to a separate contact list that only the project
+              team can read. It is never stored with the answers.
             </p>
           )}
           {showErrors && nameError && (

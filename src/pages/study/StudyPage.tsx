@@ -120,6 +120,20 @@ export default function StudyPage() {
     navigate(participant.mode === "remote" ? "/ended" : "/", { replace: true });
   }
 
+  if (stage === "untested") {
+    return (
+      <CenterMessage>
+        <p>
+          {participant.id} did the learning activity before the tests were part
+          of the app, so the tests cannot be started for this participant.
+        </p>
+        <Link to="/" className={PRIMARY_BUTTON}>
+          Back to home
+        </Link>
+      </CenterMessage>
+    );
+  }
+
   if (stage === "done") {
     const postTimes = tests
       .filter((t) => t.testPoint === "post")

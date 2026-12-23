@@ -12,7 +12,9 @@ export const ITEMS_PER_TEST = 8;
 
 /** The session in order. Day 7 is separate: it has its own link. */
 export const STUDY_STAGES = ["info", "pre", "learn", "post", "sus", "tlx"] as const;
-export type StudyStage = (typeof STUDY_STAGES)[number] | "done";
+/** "untested": did the activity before the tests were in the app. A first test
+ * taken now would come after the learning, so it must not be started. */
+export type StudyStage = (typeof STUDY_STAGES)[number] | "done" | "untested";
 
 export const STAGE_NAMES: Record<StudyStage, string> = {
   info: "About you",
@@ -22,6 +24,7 @@ export const STAGE_NAMES: Record<StudyStage, string> = {
   sus: "Your opinion",
   tlx: "Effort",
   done: "Finished",
+  untested: "Activity only, no tests",
 };
 
 export interface StudyRecords {
@@ -42,6 +45,9 @@ export function currentStage({ forms, tests, sessions }: StudyRecords): StudySta
     new Set(tests.filter((t) => t.testPoint === point).map((t) => t.itemId)).size >=
     ITEMS_PER_TEST;
 
+  // The activity opens only after the first test, so this order is impossible
+  // for anyone who started with the tests in the app.
+  if (sessions.length > 0 && !testDone("pre")) return "untested";
   if (!formDone("info")) return "info";
   if (!testDone("pre")) return "pre";
   if (!sessions.some((s) => s.endedAt !== null && !s.endedEarly)) return "learn";
