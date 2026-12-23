@@ -182,7 +182,7 @@ export default function LensChallengePage() {
         <p className="text-sm text-slate-700">Nothing to show here.</p>
         <Link
           to="/"
-          className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+          className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
         >
           Back to home
         </Link>
@@ -331,7 +331,7 @@ export default function LensChallengePage() {
             ) : (
               <Link
                 to={`/p/${pid}/scan`}
-                className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+                className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
               >
                 {participant.mode === "remote" ? "Next card" : "Scan next card"}
               </Link>

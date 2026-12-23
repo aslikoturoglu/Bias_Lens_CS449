@@ -137,9 +137,9 @@ function LensCard({ lens, qrUrl }: { lens: Lens; qrUrl?: string }) {
     >
       <div
         className="flex flex-col gap-1 px-3 pb-3 pt-2"
-        style={{ backgroundColor: lens.color, color: textColor, flex: "0 0 58%" }}
+        style={{ backgroundColor: lens.color, color: textColor, flex: "0 0 56%" }}
       >
-        <p className="text-[9px] font-semibold uppercase tracking-wide">
+        <p className="text-center text-[9px] font-semibold uppercase tracking-wide">
           Lens card · {lens.id}
         </p>
         <span
@@ -174,39 +174,41 @@ function PrintPages({ qrUrls }: { qrUrls: Record<string, string> }) {
   const totalPages = scenarioPages.length + 1;
 
   return (
-    <div className="flex flex-col items-center gap-10 print:gap-0">
-      {scenarioPages.map((page, pageIndex) => (
-        <div
-          key={pageIndex}
-          className={
-            pageIndex < totalPages - 1 ? "print:break-after-page" : undefined
-          }
-        >
-          <PageHeader page={pageIndex + 1} total={totalPages} />
+    <div className="overflow-x-auto print:overflow-visible">
+      <div className="mx-auto flex w-fit flex-col gap-10 print:gap-0">
+        {scenarioPages.map((page, pageIndex) => (
+          <div
+            key={pageIndex}
+            className={
+              pageIndex < totalPages - 1 ? "print:break-after-page" : undefined
+            }
+          >
+            <PageHeader page={pageIndex + 1} total={totalPages} />
+            <div
+              className="grid gap-[6mm]"
+              style={{ gridTemplateColumns: "repeat(2, 90mm)" }}
+            >
+              {page.map((scenario) => (
+                <ScenarioCard
+                  key={scenario.id}
+                  scenario={scenario}
+                  qrUrl={qrUrls[scenario.qr]}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div>
+          <PageHeader page={totalPages} total={totalPages} />
           <div
             className="grid gap-[6mm]"
             style={{ gridTemplateColumns: "repeat(2, 90mm)" }}
           >
-            {page.map((scenario) => (
-              <ScenarioCard
-                key={scenario.id}
-                scenario={scenario}
-                qrUrl={qrUrls[scenario.qr]}
-              />
+            {lenses.map((lens) => (
+              <LensCard key={lens.id} lens={lens} qrUrl={qrUrls[lens.qr]} />
             ))}
           </div>
-        </div>
-      ))}
-
-      <div>
-        <PageHeader page={totalPages} total={totalPages} />
-        <div
-          className="grid gap-[6mm]"
-          style={{ gridTemplateColumns: "repeat(2, 90mm)" }}
-        >
-          {lenses.map((lens) => (
-            <LensCard key={lens.id} lens={lens} qrUrl={qrUrls[lens.qr]} />
-          ))}
         </div>
       </div>
     </div>

@@ -104,7 +104,7 @@ function CardResultCard({ result }: { result: CardResult }) {
                 className={`flex flex-wrap items-center gap-2 rounded border-l-4 p-2 text-sm text-slate-700 ${style.border} ${style.bg}`}
               >
                 <span className="font-medium">{sentence.n}.</span>
-                <span className="flex-1">{sentence.text}</span>
+                <span className="min-w-[14rem] flex-1">{sentence.text}</span>
                 <CorrectnessBadge kind={style.kind} label={style.label} />
               </div>
             );
@@ -162,11 +162,15 @@ function LensResultCard({ result }: { result: LensChallengeResult }) {
         )}
       </h3>
 
-      <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+      <div className="flex flex-col items-start gap-2 text-sm text-slate-700">
         <CorrectnessBadge kind={result.correct ? "correct" : "incorrect"} />
-        chose <strong>{result.chosenCategory}</strong>
-        {chosenOption && <>: "{chosenOption.text}"</>}
-      </p>
+        <p>
+          Answer chosen: "{chosenOption?.text ?? result.chosenOptionId}"{" "}
+          <strong>
+            ({getLens(result.chosenCategory)?.name ?? result.chosenCategory})
+          </strong>
+        </p>
+      </div>
     </div>
   );
 }
@@ -295,7 +299,7 @@ function ParticipantDetailDashboard() {
         </p>
         <Link
           to="/admin"
-          className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+          className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
         >
           Back to facilitator area
         </Link>

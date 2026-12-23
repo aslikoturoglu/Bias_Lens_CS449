@@ -130,7 +130,7 @@ export default function SheetPage() {
         <Link
           to={testsFollow ? `/p/${pid}/study` : "/"}
           replace
-          className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
         >
           {testsFollow ? "Continue" : "Back to home"}
         </Link>

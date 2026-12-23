@@ -78,6 +78,7 @@ describe("participant details", () => {
 
     expect(await screen.findByText(/S01 — A day at the hospital/)).toBeInTheDocument();
     expect(screen.getByText(/L1 — Stereotype/)).toBeInTheDocument();
+    expect(screen.getByText(/^Answer chosen: ".+"/)).toBeInTheDocument();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/\b(qr|manual)\b|Scenario input|time|Started|Ended|\d:\d\d/i);
     expect(text).not.toContain(session.id);

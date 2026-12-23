@@ -56,7 +56,7 @@ export default function SummaryPage() {
         </p>
         <Link
           to="/"
-          className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+          className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
         >
           Back to home
         </Link>
@@ -90,10 +90,12 @@ export default function SummaryPage() {
           Bias lenses: {lensesCompleted}/4
         </span>
       </p>
-      <p className="text-sm text-slate-700">
-        About {minutes} minute{minutes === 1 ? "" : "s"} spent on the
-        scenario cards.
-      </p>
+      {scenariosDone > 0 && (
+        <p className="text-sm text-slate-700">
+          About {minutes} minute{minutes === 1 ? "" : "s"} spent on the
+          scenario cards.
+        </p>
+      )}
       <UnsavedNotice />
       <p className="text-sm text-slate-600">
         {testsFollow
