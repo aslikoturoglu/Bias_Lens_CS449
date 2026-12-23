@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useDataStore } from "../data/context.tsx";
-import type { Participant, Session } from "../data/types.ts";
+import type { Participant } from "../data/types.ts";
 import { resumeStatusLabel } from "../lib/homeResume.ts";
 import { inAppTests, participantPath } from "../lib/inAppTests.ts";
 import { loadStudyStage, type StudyStage } from "../lib/studyProgress.ts";
@@ -21,7 +21,7 @@ export default function HomePage() {
     let cancelled = false;
     (async () => {
       const participants = (await store.listParticipants()).filter(
-        (p) => p.status !== "ended_early",
+        (p) => p.condition === "cards" && p.status !== "ended_early",
       );
       const cardResults = await store.listCardResults({ includeDemo: true });
       const cardsByParticipant = new Map<string, Set<string>>();
@@ -37,18 +37,6 @@ export default function HomePage() {
           ),
         ),
       );
-      const sheetSessionsByParticipant = new Map<string, Session | undefined>();
-      await Promise.all(
-        participants
-          .filter((p) => p.condition === "sheet" && p.status !== "completed")
-          .map(async (p) => {
-            const sessions = await store.listSessionsByParticipant(p.id);
-            sheetSessionsByParticipant.set(
-              p.id,
-              sessions.find((s) => s.endedAt === null),
-            );
-          }),
-      );
 
       if (cancelled) return;
       setResumable(
@@ -59,8 +47,6 @@ export default function HomePage() {
             statusLabel: resumeStatusLabel(
               p,
               cardsByParticipant.get(p.id)?.size ?? 0,
-              sheetSessionsByParticipant.get(p.id),
-              Date.now(),
               inAppTests() ? stageByParticipant.get(p.id) : undefined,
             ),
           })),
@@ -97,7 +83,7 @@ export default function HomePage() {
           <p className="text-sm text-slate-500">Loading…</p>
         ) : resumable.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No participants on this device yet.
+            No one to continue on this device.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">

@@ -55,12 +55,12 @@ before every commit.** Never commit a broken build.
   `syncedAt` (null until the online database has the record).
 - Participant **names live only in the `contacts` table** (on the phone, and
   online in the separate `contacts` table only the team can read), never in
-  events, card results, records, study exports, logs or URLs. The flow
+  events, card results, records, logs or URLs. The facilitator list and its
+  Excel export show them only while "Show names" is ticked. The flow
   screens' top bar shows the participant ID, never the name.
 - Camera frames are never stored or transmitted anywhere.
-- CSV exports are UTF-8 with BOM (so Excel opens Turkish characters
-  correctly). `contacts.csv` carries a "contains names" warning before
-  download; the other study exports must contain no names.
+- The facilitator export is one Excel workbook, so it opens correctly in every
+  region; remaining CSV files are UTF-8 with BOM and contain no names.
 
 ## Responsive rules (apply to every screen)
 

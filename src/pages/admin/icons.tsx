@@ -44,28 +44,11 @@ export function WarningIcon(props: IconProps) {
   );
 }
 
-export function EmptyCircleIcon(props: IconProps) {
-  return (
-    <svg {...base} {...props}>
-      <circle cx="12" cy="12" r="9" />
-    </svg>
-  );
-}
-
 export function ClockIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>
       <circle cx="12" cy="12" r="9" />
       <polyline points="12,7 12,12 15.5,14" />
-    </svg>
-  );
-}
-
-export function StopIcon(props: IconProps) {
-  return (
-    <svg {...base} {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none" />
     </svg>
   );
 }

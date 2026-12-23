@@ -11,13 +11,11 @@ import type {
   Participant,
   Session,
 } from "../../data/types.ts";
+import { distinctIds } from "../../lib/cardProgress.ts";
 import { summarizeLensChallenges } from "../../lib/lensProgress.ts";
+import { isFinished } from "../../lib/participantSummary.ts";
 import { teamDataToView } from "../../lib/teamView.ts";
-import {
-  AttemptStatusBadge,
-  CorrectnessBadge,
-  deriveSessionStatus,
-} from "./badges.tsx";
+import { CorrectnessBadge, StatusBadge } from "./badges.tsx";
 
 function resumeHref(participant: Participant): string {
   return participant.condition === "cards"
@@ -31,6 +29,10 @@ function formatMs(ms: number): string {
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString();
+}
+
+function scenariosDone(results: CardResult[]): number {
+  return distinctIds(results.map((r) => r.scenarioId)).length;
 }
 
 type SentenceKind = "hit" | "falseAlarm" | "miss";
@@ -217,7 +219,7 @@ function AttemptSection({ group }: { group: AttemptGroup }) {
         <h3 className="text-base font-semibold text-slate-900">
           Attempt {attemptNumber}
         </h3>
-        <AttemptStatusBadge status={deriveSessionStatus(session)} />
+        <StatusBadge finished={session.endedAt !== null} />
         <span
           className="font-mono text-xs text-slate-400"
           title="Session id — used for database lookups only"
@@ -230,7 +232,7 @@ function AttemptSection({ group }: { group: AttemptGroup }) {
         <span>
           Ended: {session.endedAt ? formatDate(session.endedAt) : "—"}
         </span>
-        <span>{cardResults.length} / 8 scenarios completed</span>
+        <span>{scenariosDone(cardResults)} / 8 scenarios completed</span>
         <span>
           {lensSummary.completed}/4 lens challenges completed,{" "}
           {lensSummary.correct}/4 correct
@@ -342,9 +344,7 @@ function ParticipantDetailDashboard() {
     );
   }
 
-  const resumable =
-    onThisPhone &&
-    (participant.status === "registered" || participant.status === "in_progress");
+  const resumable = onThisPhone && !isFinished(participant.status);
   const lensSummary = summarizeLensChallenges(lensResults);
 
   const attemptGroups: AttemptGroup[] = sessions.map((session, index) => ({
@@ -371,10 +371,10 @@ function ParticipantDetailDashboard() {
       <div className="flex flex-wrap gap-4 text-sm text-slate-700">
         <span>Condition: {participant.condition}</span>
         <span>Set order: {participant.setOrder}</span>
-        <span>Status: {participant.status}</span>
+        <StatusBadge finished={isFinished(participant.status)} />
         {!onThisPhone && <span>Registered on another phone</span>}
         <span>{attemptGroups.length} attempt{attemptGroups.length === 1 ? "" : "s"}</span>
-        <span>{results.length} / 8 scenarios completed overall</span>
+        <span>{scenariosDone(results)} / 8 scenarios completed overall</span>
         <span>
           {lensSummary.completed}/4 lens challenges completed,{" "}
           {lensSummary.correct}/4 correct overall

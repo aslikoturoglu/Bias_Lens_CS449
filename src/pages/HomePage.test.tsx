@@ -11,7 +11,7 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        screen.getByText("No participants on this device yet."),
+        screen.getByText("No one to continue on this device."),
       ).toBeInTheDocument(),
     );
   });
@@ -42,7 +42,7 @@ describe("HomePage", () => {
     expect(screen.getByText("Scenarios: 0/8")).toBeInTheDocument();
   });
 
-  it("shows a sheet participant as done, and keeps a completed participant listed", async () => {
+  it("lists card participants only, and keeps a completed one listed", async () => {
     const { store } = renderWithProviders(<HomePage />);
     await store.createParticipant({
       id: "P002",
@@ -60,14 +60,26 @@ describe("HomePage", () => {
       },
     });
 
+    await store.createParticipant({
+      id: "P003",
+      condition: "cards",
+      setOrder: "A->B",
+      isDemo: false,
+      deviceId: "device-1",
+      status: "completed",
+      consent: {
+        informed: true,
+        risksData: true,
+        voluntary: true,
+        adult: true,
+        at: new Date().toISOString(),
+      },
+    });
+
     renderWithProviders(<HomePage />, { store });
-    await waitFor(() =>
-      expect(screen.getByText("Information sheet: done")).toBeInTheDocument(),
-    );
-    expect(screen.getByRole("link", { name: /P002/ })).toHaveAttribute(
-      "href",
-      "/p/P002/sheet",
-    );
+    expect(await screen.findByRole("link", { name: /P003/ })).toBeInTheDocument();
+    expect(screen.queryByText("P002")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Information sheet/)).not.toBeInTheDocument();
   });
 
   it("hides a participant whose session was ended early", async () => {
@@ -91,7 +103,7 @@ describe("HomePage", () => {
     renderWithProviders(<HomePage />, { store });
     await waitFor(() =>
       expect(
-        screen.getByText("No participants on this device yet."),
+        screen.getByText("No one to continue on this device."),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByText("P003")).not.toBeInTheDocument();

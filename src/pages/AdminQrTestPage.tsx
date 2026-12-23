@@ -6,7 +6,7 @@ import QrScannerView from "../components/QrScannerView.tsx";
 import { lenses, scenarios } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { Lighting, QrTrial } from "../data/types.ts";
-import { downloadText } from "../lib/download.ts";
+import { downloadFile } from "../lib/download.ts";
 
 const CARD_OPTIONS: { value: string; label: string }[] = [
   { value: "any", label: "Any card" },
@@ -115,7 +115,7 @@ function AdminQrTestDashboard() {
   }
 
   async function handleExport() {
-    downloadText("qr_test.csv", await store.exportQrTrialsCsv());
+    downloadFile("qr_test.csv", await store.exportQrTrialsCsv());
   }
 
   const perCard = summarizeByCard(trials);

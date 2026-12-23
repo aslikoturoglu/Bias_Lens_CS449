@@ -91,8 +91,9 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
    area can regenerate or reprint them, or show one QR large on screen to
    test scanning without a printed card.
 2. **Open the facilitator area** (`#/admin`, PIN `1313` by default) once
-   to check the device: registration code (Settings), demo participant
-   button, sound/vibration test, QR accuracy test page.
+   to check the device: demo participant button, QR accuracy test page.
+   The registration code is asked for on the "Start new participant" screen
+   and remembered on that phone.
 3. **Register the participant**: `#/register` — full name (stays on this
    phone) and consent (all four boxes). The database assigns the ID, the
    condition and the set order, balanced in blocks of four. Leave the
@@ -119,8 +120,9 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
 6. **Check "Saved"** on the Home screen. "x waiting to sync" means records are
    still only on this phone; keep the page open with internet.
 7. **Between participants**, the Home screen's "Continue a participant"
-   list shows every participant on this device with their current step, in
-   case a session needs to be resumed.
+   list shows the card participants on this device with their progress, in
+   case a session needs to be resumed. An information-sheet session is resumed
+   from the participant's **Details** in the facilitator area.
 
 Remote participants use `#/join`. They cannot fill in paper forms, so this needs
 `VITE_IN_APP_TESTS=1`. It is closed until `remote_open` is set in the database, asks for no name and shows the cards on screen.
@@ -134,18 +136,29 @@ The answer key is stored only in the database and is never part of the website.
 
 ## Exporting data
 
-**All phones:** facilitator area → **Team data** (sign in with the team
-account): `participants.csv`, `test_scores.csv` (hits, false alarms, d′),
-`test_answers.csv`, `revisions_for_rating.csv` (blind, for the two raters),
-`card_results.csv`, `lens_results.csv` and `events.csv`. No names in any of
-them. Deleting a participant there removes their data for the whole team.
+Facilitator area → **Export all (Excel)** downloads one workbook with every
+participant in the list, whatever filter is on (demo participants only when
+"Show demo" is ticked):
 
-**This phone only:** facilitator area → **Exports**: `participants_study.csv`,
-`card_results.csv`, `lens_results.csv`, `events.csv` (no names in any of
-these), `contacts.csv` (names — shows a warning before download, store it
-separately from the study data), and a full JSON backup (also used to
-import/merge data from another device, skipping duplicates). **Settings**
-has a full reset that requires typing `DELETE`.
+- **Participants**: the same columns as the list: ID, name, condition, set
+  order, status, scenarios, accuracy, lens challenges.
+- **Details**: every answer (chosen and correct lens, marked sentences,
+  revision request, time) and the reading time of the information-sheet group.
+
+Sign in with the team account first to get every phone; otherwise the file
+holds this phone only. The file contains names. **Untick "Show names" before
+exporting a file that leaves the team** (or before showing the list to others):
+the name column is then left out.
+
+Scenarios, accuracy and lens challenges count each card once, by its first
+answer. "Completed" also covers sessions that were ended early.
+
+With `VITE_IN_APP_TESTS=1` the team panel also offers the test files
+(`test_scores.csv`, `test_answers.csv`, `revisions_for_rating.csv`, …), which
+never contain names.
+
+Deleting a participant removes their data for the whole team when signed in.
+**Settings** has a full reset of this phone that requires typing `DELETE`.
 
 ## Known limitations
 

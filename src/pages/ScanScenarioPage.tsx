@@ -14,7 +14,6 @@ import { allCardsDone, distinctIds } from "../lib/cardProgress.ts";
 import { parseCardCode } from "../lib/codes.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
 import { hasInAppTests } from "../lib/inAppTests.ts";
-import { isSoundMuted } from "../lib/settings.ts";
 
 const ERROR_STATUSES: CameraStatus[] = [
   "denied",
@@ -153,7 +152,7 @@ export default function ScanScenarioPage() {
   function proceedToScenario(scenarioId: string, inputMethod: InputMethod) {
     if (!pid || !session) return;
     vibrate(60);
-    playBeep(isSoundMuted());
+    playBeep();
     setFlashKey(Date.now());
     void store.logEvent({
       participantId: pid,
@@ -181,7 +180,7 @@ export default function ScanScenarioPage() {
   ) {
     if (!pid) return;
     vibrate(60);
-    playBeep(isSoundMuted());
+    playBeep();
     setFlashKey(Date.now());
     setCameraActive(false);
     window.setTimeout(

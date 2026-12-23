@@ -13,7 +13,6 @@ import { allCardsDone, distinctIds } from "../lib/cardProgress.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
 import { hasInAppTests } from "../lib/inAppTests.ts";
 import { isChallengeCorrect } from "../lib/lensProgress.ts";
-import { isSoundMuted } from "../lib/settings.ts";
 import { shuffle } from "../lib/shuffle.ts";
 
 type Step = "question" | "result" | "done";
@@ -161,7 +160,7 @@ export default function LensChallengePage() {
   function handleComplete() {
     if (!lensId) return;
     vibrate([100, 50, 100]);
-    playBeep(isSoundMuted());
+    playBeep();
     logEvent("lens_challenge_completed", { lensId, isRepeat });
     setCompletedLensIds((prev) =>
       prev.includes(lensId) ? prev : [...prev, lensId],

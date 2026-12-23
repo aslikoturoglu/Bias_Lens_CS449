@@ -11,7 +11,6 @@ import { allCardsDone, distinctIds } from "../lib/cardProgress.ts";
 import { hasInAppTests } from "../lib/inAppTests.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
 import { isLensCorrect, scoreMarking } from "../lib/scoring.ts";
-import { isSoundMuted } from "../lib/settings.ts";
 import { shuffle } from "../lib/shuffle.ts";
 import CompareStep from "./scenario-flow/CompareStep.tsx";
 import DoneStep from "./scenario-flow/DoneStep.tsx";
@@ -225,7 +224,7 @@ export default function ScenarioFlowPage() {
     logFlowEvent("card_completed", { lensCorrect, hits, falseAlarms, misses });
 
     vibrate([100, 50, 100]);
-    playBeep(isSoundMuted());
+    playBeep();
     setCompletedScenarioIds((prev) => distinctIds([...prev, scenario.id]));
     setStep("done");
   }

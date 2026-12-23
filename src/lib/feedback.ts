@@ -7,9 +7,8 @@ export function vibrate(pattern: number | number[]): void {
   }
 }
 
-/** Short confirmation beep via Web Audio. No-op when muted or unsupported. */
-export function playBeep(muted: boolean): void {
-  if (muted) return;
+/** Short confirmation beep via Web Audio. No-op when unsupported. */
+export function playBeep(): void {
   try {
     const AudioContextCtor =
       window.AudioContext ||

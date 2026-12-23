@@ -7,7 +7,3 @@ export function sheetSecondsLeft(startedAt: string, now: number = Date.now()): n
   const remaining = SHEET_READING_SECONDS - Math.round(elapsedSeconds);
   return Math.min(SHEET_READING_SECONDS, Math.max(0, remaining));
 }
-
-export function sheetMinutesLeft(startedAt: string, now: number = Date.now()): number {
-  return Math.ceil(sheetSecondsLeft(startedAt, now) / 60);
-}

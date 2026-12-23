@@ -66,11 +66,10 @@ All records carry `schemaVersion`, `createdAt`, `updatedAt`, and
 additive, versioned migrations (`.version(1)` → `.version(2)` to add the
 lens-challenge-results table) that preserve existing local data.
 
-**Export** — the facilitator area turns the Dexie tables into UTF-8-BOM
-CSVs (`src/lib/download.ts` + per-table CSV builders in
-`LocalDataStore.ts`) or a single JSON backup that can be re-imported
-(merge, skip duplicates) on another device. The team panel exports the
-shared data with scores (`src/lib/teamExports.ts`).
+**Export** — the facilitator area builds one Excel workbook from the same
+per-participant summary as its list (`src/lib/participantSummary.ts`,
+`participantExport.ts`, `xlsx.ts`). With the tests in the app, the team panel
+adds the scored test files as UTF-8-BOM CSVs (`src/lib/teamExports.ts`).
 
 **Offline (PWA)** — `vite-plugin-pwa` (`generateSW`, `autoUpdate`)
 precaches the built app so it keeps working if the venue's Wi-Fi drops
@@ -78,8 +77,8 @@ mid-session, and can be "Added to Home Screen."
 
 ## Privacy boundary
 
-Participant names live **only** in the `contacts` table (and
-`contacts.csv`) — never in events, card results, lens results, or study
-exports. The flow screens' top bar shows the participant ID, never the
+Participant names live **only** in the `contacts` table — never in events,
+card results or lens results. The facilitator list and its Excel export add
+them by ID while "Show names" is ticked; unticking it leaves them out of both. The flow screens' top bar shows the participant ID, never the
 name. See `CLAUDE.md` and `BUILD_PROMPT.md` §6 for the full privacy and
 consent rules this enforces.

@@ -38,7 +38,7 @@ export interface TeamData {
   participants: CloudParticipantRow[];
   records: CloudRecordRow[];
   answerKey: AnswerKeyItem[];
-  /** Names of in-person participants. Never put them in an export file. */
+  /** Names of in-person participants. Exported only while "Show names" is on. */
   contacts: CloudContactRow[];
 }
 

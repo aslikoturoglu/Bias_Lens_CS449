@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { teamApi as api, type TeamData } from "../../data/teamApi.ts";
-import { downloadText } from "../../lib/download.ts";
+import { downloadFile } from "../../lib/download.ts";
 import { inAppTests } from "../../lib/inAppTests.ts";
+import { isFinished as isFinishedStatus } from "../../lib/participantSummary.ts";
 import { day7Link, followUpDate, STAGE_NAMES } from "../../lib/studyProgress.ts";
 import { groupByParticipant, teamCsvFiles, type TeamParticipant } from "../../lib/teamExports.ts";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_INPUT } from "../../lib/ui.ts";
@@ -14,7 +15,7 @@ function stepLabel({ row, stage }: TeamParticipant): string {
 }
 
 function isFinished({ row, stage }: TeamParticipant): boolean {
-  return inAppTests() ? stage === "done" : row.status === "completed";
+  return inAppTests() ? stage === "done" : isFinishedStatus(row.status);
 }
 
 function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
@@ -74,8 +75,8 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   );
 }
 
-/** Sign-in, the balance count and the team CSV files. The participant list
- * itself is ParticipantsTable, which shows every phone once signed in. */
+/** Sign-in and the balance count, plus the test files when the tests run in
+ * the app. The participant list and its export are in ParticipantsTable. */
 export default function TeamDataPanel({
   signedIn,
   data,
@@ -145,88 +146,88 @@ export default function TeamDataPanel({
               .map((c) => `${c} ${cells.get(c) ?? 0}`)
               .join(" · ")}
           </p>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={includeDemo}
-              onChange={(e) => setIncludeDemo(e.target.checked)}
-              className="h-4 w-4"
-            />
-            Include demo participants in the files
-          </label>
-
           {inAppTests() && (
-            <div className="overflow-x-auto rounded-md border border-slate-200">
-              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                    <th className="px-3 py-2">ID</th>
-                    <th className="px-3 py-2">Mode</th>
-                    <th className="px-3 py-2">Step</th>
-                    <th className="px-3 py-2">Day 7</th>
-                    <th className="px-3 py-2">Day-7 link</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {people.map((person) => {
-                    const { row, scores } = person;
-                    return (
-                      <tr key={row.id} className="border-b border-slate-100">
-                        <td className="px-3 py-2 font-medium text-slate-900">
-                          {row.id}
-                          {row.is_demo && " (demo)"}
-                        </td>
-                        <td className="px-3 py-2">
-                          {row.mode === "remote" ? "Online" : "In person"}
-                        </td>
-                        <td className="px-3 py-2">{stepLabel(person)}</td>
-                        <td className="px-3 py-2">
-                          {scores.day7
-                            ? `${scores.day7.answered}/8 answered`
-                            : scores.post
-                              ? `due ${followUpDate(scores.post.completedAt).toLocaleDateString("en-GB")}`
-                              : "—"}
-                        </td>
-                        <td className="px-3 py-2">
-                          <button
-                            type="button"
-                            className={`${SECONDARY_BUTTON} px-2 text-xs`}
-                            onClick={() =>
-                              void navigator.clipboard
-                                .writeText(day7Link(row.token))
-                                .then(() => setCopiedId(row.id))
-                            }
-                          >
-                            {copiedId === row.id ? "Copied" : "Copy day-7 link"}
-                          </button>
+            <>
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={includeDemo}
+                  onChange={(e) => setIncludeDemo(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Include demo participants in the files
+              </label>
+              <div className="overflow-x-auto rounded-md border border-slate-200">
+                <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                      <th className="px-3 py-2">ID</th>
+                      <th className="px-3 py-2">Mode</th>
+                      <th className="px-3 py-2">Step</th>
+                      <th className="px-3 py-2">Day 7</th>
+                      <th className="px-3 py-2">Day-7 link</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {people.map((person) => {
+                      const { row, scores } = person;
+                      return (
+                        <tr key={row.id} className="border-b border-slate-100">
+                          <td className="px-3 py-2 font-medium text-slate-900">
+                            {row.id}
+                            {row.is_demo && " (demo)"}
+                          </td>
+                          <td className="px-3 py-2">
+                            {row.mode === "remote" ? "Online" : "In person"}
+                          </td>
+                          <td className="px-3 py-2">{stepLabel(person)}</td>
+                          <td className="px-3 py-2">
+                            {scores.day7
+                              ? `${scores.day7.answered}/8 answered`
+                              : scores.post
+                                ? `due ${followUpDate(scores.post.completedAt).toLocaleDateString("en-GB")}`
+                                : "—"}
+                          </td>
+                          <td className="px-3 py-2">
+                            <button
+                              type="button"
+                              className={`${SECONDARY_BUTTON} px-2 text-xs`}
+                              onClick={() =>
+                                void navigator.clipboard
+                                  .writeText(day7Link(row.token))
+                                  .then(() => setCopiedId(row.id))
+                              }
+                            >
+                              {copiedId === row.id ? "Copied" : "Copy day-7 link"}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {people.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
+                          No participants yet.
                         </td>
                       </tr>
-                    );
-                  })}
-                  {people.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
-                        No participants yet.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {teamCsvFiles(people, data.answerKey).map(({ name, content }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => downloadFile(name, content())}
+                    className={SECONDARY_BUTTON}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
-
-          <div className="flex flex-wrap gap-2">
-            {teamCsvFiles(people, data.answerKey).map(({ name, content }) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => downloadText(name, content())}
-                className={SECONDARY_BUTTON}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
         </>
       )}
     </section>

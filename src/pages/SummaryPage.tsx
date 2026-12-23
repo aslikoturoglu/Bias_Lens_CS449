@@ -5,6 +5,7 @@ import type { CardResult, LensChallengeResult, Participant } from "../data/types
 import { summarizeLensChallenges } from "../lib/lensProgress.ts";
 import { distinctIds } from "../lib/cardProgress.ts";
 import { hasInAppTests } from "../lib/inAppTests.ts";
+import { PRIMARY_BUTTON } from "../lib/ui.ts";
 import { UnsavedNotice } from "./study/StudyDone.tsx";
 
 export default function SummaryPage() {
@@ -99,15 +100,13 @@ export default function SummaryPage() {
           ? "Next is a second short reading test."
           : "Please hand the phone back to the facilitator."}
       </p>
-      {testsFollow && (
-        <Link
-          to={`/p/${participant.id}/study`}
-          replace
-          className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-        >
-          Continue
-        </Link>
-      )}
+      <Link
+        to={testsFollow ? `/p/${participant.id}/study` : "/"}
+        replace
+        className={PRIMARY_BUTTON}
+      >
+        {testsFollow ? "Continue" : "Back to home"}
+      </Link>
     </main>
   );
 }

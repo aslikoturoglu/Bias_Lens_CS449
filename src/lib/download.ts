@@ -1,6 +1,6 @@
-export function downloadText(
+export function downloadFile(
   filename: string,
-  content: string,
+  content: BlobPart,
   mimeType = "text/csv;charset=utf-8",
 ): void {
   const blob = new Blob([content], { type: mimeType });

@@ -158,7 +158,6 @@ export default function RegisterPage() {
             }
           : { id: normalizedId, condition }),
       });
-      if (online) setFacilitatorCode(code);
       await store.upsertContact({
         participantId: participant.id,
         fullName: trimmedName,
@@ -211,7 +210,10 @@ export default function RegisterPage() {
               id="code"
               type="password"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setFacilitatorCode(e.target.value);
+              }}
               className={TEXT_INPUT}
               autoComplete="off"
             />
@@ -326,12 +328,6 @@ export default function RegisterPage() {
                   },
                 )}
               </div>
-              {online && (
-                <p className="text-sm text-slate-500">
-                  Keep "Automatic" for real participants so that both groups
-                  stay the same size.
-                </p>
-              )}
             </div>
 
             <ConsentChecklist

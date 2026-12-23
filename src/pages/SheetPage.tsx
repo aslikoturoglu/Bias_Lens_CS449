@@ -210,7 +210,8 @@ export default function SheetPage() {
         title="Leave without submitting?"
       >
         <p className="text-sm text-slate-700">
-          The session stays open and can be resumed from the home screen.
+          The session stays open. A facilitator can continue it from the
+          participant's details in the facilitator area.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button
