@@ -112,7 +112,7 @@ See `docs/DOMAIN_PLAN.md` for moving this to a custom domain later.
      lenses: y/4"; "Finish session" appears once both reach their target,
      but a facilitator can end a session early at any time.
    - **Information sheet condition**: the participant reads the sheet for
-     up to 10 minutes (a countdown is shown) or taps "I'm done reading"
+     up to 10 minutes (a countdown is shown) or taps "Submit"
      to finish early.
 5. **Take the phone back** and give the second test and the two questionnaires
    on paper.

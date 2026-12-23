@@ -101,7 +101,8 @@ test("information-sheet session from sign-up to the day-7 link", async ({ page }
   await expect(page.getByRole("heading", { name: "Learning activity" })).toBeVisible();
   await snap(page, project, "study-learn");
   await page.getByRole("link", { name: "Start reading" }).click();
-  await page.getByRole("button", { name: "I'm done reading" }).click();
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, submit" }).click();
   await page.getByRole("link", { name: "Continue" }).click();
 
   await takeTest(page);
