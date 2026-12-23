@@ -170,6 +170,19 @@ test("online session with on-screen cards, resumed after a reload", async ({ pag
   expect(await readTable(page, "contacts")).toEqual([]);
 });
 
+test("cards finished with a lens card last still lead to the second test", async ({ page }) => {
+  test.slow();
+  await page.goto("./#/join");
+  await acceptConsent(page);
+  await page.getByRole("button", { name: "I agree, start" }).click();
+  await fillInfoForm(page);
+  await takeTest(page);
+  await page.getByRole("link", { name: "Start with the cards" }).click();
+  await completeAllCards(page, true, { lensesLast: true });
+  await page.getByRole("link", { name: "Continue" }).click();
+  await expect(page.getByText("Step 4 of 6")).toBeVisible();
+});
+
 test("blank answers are allowed after one reminder", async ({ page }) => {
   await register(page, "Playwright Blank");
   await page.getByRole("button", { name: "Continue" }).click();

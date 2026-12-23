@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router";
 import { useDataStore } from "../data/context.tsx";
 import type { CardResult, LensChallengeResult, Participant } from "../data/types.ts";
 import { summarizeLensChallenges } from "../lib/lensProgress.ts";
-import { inAppTests } from "../lib/inAppTests.ts";
+import { distinctIds } from "../lib/cardProgress.ts";
+import { hasInAppTests } from "../lib/inAppTests.ts";
 import { UnsavedNotice } from "./study/StudyDone.tsx";
 
 export default function SummaryPage() {
@@ -64,6 +65,8 @@ export default function SummaryPage() {
 
   const totalMs = results.reduce((sum, r) => sum + r.totalMs, 0);
   const minutes = Math.max(1, Math.round(totalMs / 60000));
+  const testsFollow = hasInAppTests(participant);
+  const scenariosDone = distinctIds(results.map((r) => r.scenarioId)).length;
   const { completed: lensesCompleted } = summarizeLensChallenges(lensResults);
 
   return (
@@ -75,11 +78,11 @@ export default function SummaryPage() {
         ✓
       </div>
       <h1 className="text-xl font-bold text-slate-900">
-        {inAppTests() ? "Cards completed" : "Thank you!"}
+        {testsFollow ? "Cards completed" : "Thank you!"}
       </h1>
       <p className="text-sm text-slate-700">
-        <span aria-label={`Scenarios completed: ${results.length} of 8`}>
-          Scenarios: {results.length}/8
+        <span aria-label={`Scenarios completed: ${scenariosDone} of 8`}>
+          Scenarios: {scenariosDone}/8
         </span>
         {" · "}
         <span aria-label={`Bias lenses completed: ${lensesCompleted} of 4`}>
@@ -92,11 +95,11 @@ export default function SummaryPage() {
       </p>
       <UnsavedNotice />
       <p className="text-sm text-slate-600">
-        {inAppTests()
+        {testsFollow
           ? "Next is a second short reading test."
           : "Please hand the phone back to the facilitator."}
       </p>
-      {inAppTests() && (
+      {testsFollow && (
         <Link
           to={`/p/${participant.id}/study`}
           replace

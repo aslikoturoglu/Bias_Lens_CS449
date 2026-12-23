@@ -68,9 +68,10 @@ const SCENARIO_LENSES: [string, string][] = [
   ["S08", "No issue"],
 ];
 
-/** All 4 lens challenges and all 8 scenarios, up to the summary screen. */
-export async function completeAllCards(page: Page, onScreen: boolean) {
-  for (const lens of LENSES) {
+const FINISH = /^Finish (the cards|session)$/;
+
+async function doLenses(page: Page, onScreen: boolean, finish: boolean) {
+  for (const [i, lens] of LENSES.entries()) {
     if (onScreen) {
       await expect(page.getByRole("heading", { name: "Pick a card" })).toBeVisible();
     } else {
@@ -80,11 +81,17 @@ export async function completeAllCards(page: Page, onScreen: boolean) {
     await page.locator("button[aria-pressed]").first().click();
     await page.getByRole("button", { name: "Check", exact: true }).click();
     await page.getByRole("button", { name: "Complete lens" }).click();
-    await page
-      .getByRole("link", { name: onScreen ? "Next card" : "Scan next card" })
-      .click();
+    if (finish && i === LENSES.length - 1) {
+      await page.getByRole("button", { name: FINISH }).click();
+    } else {
+      await page
+        .getByRole("link", { name: onScreen ? "Next card" : "Scan next card" })
+        .click();
+    }
   }
+}
 
+async function doScenarios(page: Page, onScreen: boolean, finish: boolean) {
   for (const [i, [code, lens]] of SCENARIO_LENSES.entries()) {
     if (onScreen) {
       await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
@@ -111,9 +118,24 @@ export async function completeAllCards(page: Page, onScreen: boolean) {
     ).toBeVisible();
     await page
       .getByRole("button", {
-        name: i === SCENARIO_LENSES.length - 1 ? /^Finish (the cards|session)$/ : "Next card",
+        name: finish && i === SCENARIO_LENSES.length - 1 ? FINISH : "Next card",
       })
       .click();
+  }
+}
+
+/** All 4 lens challenges and all 8 scenarios, up to the summary screen. */
+export async function completeAllCards(
+  page: Page,
+  onScreen: boolean,
+  { lensesLast = false } = {},
+) {
+  if (lensesLast) {
+    await doScenarios(page, onScreen, false);
+    await doLenses(page, onScreen, true);
+  } else {
+    await doLenses(page, onScreen, false);
+    await doScenarios(page, onScreen, true);
   }
   await expect(page.getByRole("heading", { name: /^(Cards completed|Thank you!)$/ })).toBeVisible();
 }

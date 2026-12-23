@@ -9,12 +9,16 @@ export function inAppTests(): boolean {
   return import.meta.env.VITE_IN_APP_TESTS === "1";
 }
 
+/** Demo participants show the activity only, so they never get the tests. */
+export function hasInAppTests({ isDemo }: Pick<Participant, "isDemo">): boolean {
+  return inAppTests() && !isDemo;
+}
+
 /** Where a participant starts, and continues after a break. */
-export function participantPath({
-  id,
-  condition,
-  isDemo,
-}: Pick<Participant, "id" | "condition" | "isDemo">): string {
-  if (inAppTests() && !isDemo) return `/p/${id}/study`;
+export function participantPath(
+  participant: Pick<Participant, "id" | "condition" | "isDemo">,
+): string {
+  const { id, condition } = participant;
+  if (hasInAppTests(participant)) return `/p/${id}/study`;
   return condition === "cards" ? `/p/${id}/scan` : `/p/${id}/sheet`;
 }

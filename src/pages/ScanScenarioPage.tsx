@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import FinishCardsButton from "../components/FinishCardsButton.tsx";
 import FlowTopBar from "../components/FlowTopBar.tsx";
 import Modal from "../components/Modal.tsx";
 import ProgressStrips from "../components/ProgressStrips.tsx";
@@ -7,9 +8,12 @@ import QrScannerView, { type CameraStatus } from "../components/QrScannerView.ts
 import { getScenario, lenses, scenarios } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { InputMethod, Participant } from "../data/types.ts";
+import { useEndCards } from "../hooks/useEndCards.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
+import { allCardsDone, distinctIds } from "../lib/cardProgress.ts";
 import { parseCardCode } from "../lib/codes.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
+import { hasInAppTests } from "../lib/inAppTests.ts";
 import { isSoundMuted } from "../lib/settings.ts";
 
 const ERROR_STATUSES: CameraStatus[] = [
@@ -62,6 +66,8 @@ export default function ScanScenarioPage() {
   const [completedLensIds, setCompletedLensIds] = useState<string[]>([]);
 
   const { session } = useFlowSession(participant?.id, participant?.condition);
+  const allDone = allCardsDone(completedScenarioIds, completedLensIds);
+  const endCards = useEndCards(participant, session, allDone);
 
   useEffect(() => {
     if (!pid) return;
@@ -80,7 +86,9 @@ export default function ScanScenarioPage() {
           }),
         ]);
         if (!cancelled) {
-          setCompletedScenarioIds(cardResults.map((r) => r.scenarioId));
+          setCompletedScenarioIds(
+            distinctIds(cardResults.map((r) => r.scenarioId)),
+          );
           setCompletedLensIds(
             lensResults.filter((r) => !r.isRepeat).map((r) => r.lensId),
           );
@@ -226,24 +234,6 @@ export default function ScanScenarioPage() {
     handleResolvedCode(manualCode, "manual");
   }
 
-  async function handleEndSession() {
-    if (!pid) return;
-    if (session) {
-      await store.endSession(session.id, true);
-      await store.logEvent({
-        participantId: pid,
-        sessionId: session.id,
-        scenarioId: null,
-        type: "session_end",
-        payload: { endedEarly: true },
-        inputMethod: null,
-        msSinceSessionStart: Date.now() - new Date(session.startedAt).getTime(),
-      });
-    }
-    await store.updateParticipant(pid, { status: "ended_early" });
-    navigate(participant?.mode === "remote" ? "/ended" : "/");
-  }
-
   if (participantLoading) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-[720px] items-center justify-center px-4">
@@ -269,16 +259,28 @@ export default function ScanScenarioPage() {
   }
 
   const onScreen = participant.mode === "remote";
+  const finishPanel = allDone && (
+    <section className="flex flex-col gap-3 rounded-md border border-emerald-300 bg-emerald-50 p-3">
+      <p className="text-sm font-semibold text-emerald-900">
+        ✓ All cards are done.
+      </p>
+      <FinishCardsButton
+        testsFollow={hasInAppTests(participant)}
+        onClick={() => void endCards()}
+      />
+    </section>
+  );
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <FlowTopBar
         participantId={participant.id}
         scenariosCompleted={Math.min(completedScenarioIds.length, 8)}
         lensesCompleted={Math.min(completedLensIds.length, 4)}
-        onConfirmEnd={() => void handleEndSession()}
+        onConfirmEnd={() => void endCards()}
       />
       {onScreen ? (
         <main className="mx-auto flex w-full min-h-0 max-w-[720px] flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {finishPanel}
           <h1 className="text-xl font-bold text-slate-900">Pick a card</h1>
           <p className="text-sm text-slate-700">
             Complete all 4 lens cards and all 8 scenario cards, in any order.
@@ -313,6 +315,7 @@ export default function ScanScenarioPage() {
         </main>
       ) : (
       <main className="mx-auto flex w-full min-h-0 max-w-[720px] flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {finishPanel}
         <h1 className="text-xl font-bold text-slate-900">
           Scan a scenario card or a lens card
         </h1>

@@ -5,8 +5,10 @@ import ProgressStrips from "../components/ProgressStrips.tsx";
 import { getLens, getScenario, lenses } from "../content/scenarios.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { EventType, InputMethod, Participant } from "../data/types.ts";
+import { useEndCards } from "../hooks/useEndCards.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
-import { inAppTests } from "../lib/inAppTests.ts";
+import { allCardsDone, distinctIds } from "../lib/cardProgress.ts";
+import { hasInAppTests } from "../lib/inAppTests.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
 import { isLensCorrect, scoreMarking } from "../lib/scoring.ts";
 import { isSoundMuted } from "../lib/settings.ts";
@@ -51,7 +53,9 @@ export default function ScenarioFlowPage() {
         }),
       ]);
       if (!cancelled) {
-        setCompletedScenarioIds(cardResults.map((r) => r.scenarioId));
+        setCompletedScenarioIds(
+          distinctIds(cardResults.map((r) => r.scenarioId)),
+        );
         setCompletedLensIds(
           lensResults.filter((r) => !r.isRepeat).map((r) => r.lensId),
         );
@@ -64,6 +68,8 @@ export default function ScenarioFlowPage() {
   }, [store, pid]);
 
   const { session } = useFlowSession(participant?.id, participant?.condition);
+  const allDone = allCardsDone(completedScenarioIds, completedLensIds);
+  const endCards = useEndCards(participant, session, allDone);
   const scenario = sid ? getScenario(sid) : undefined;
 
   const [step, setStep] = useState<Step>("lens");
@@ -220,30 +226,8 @@ export default function ScenarioFlowPage() {
 
     vibrate([100, 50, 100]);
     playBeep(isSoundMuted());
-    setCompletedScenarioIds((prev) => [...prev, scenario.id]);
+    setCompletedScenarioIds((prev) => distinctIds([...prev, scenario.id]));
     setStep("done");
-  }
-
-  async function handleEndSession() {
-    if (!pid) return;
-    if (session) {
-      await store.endSession(session.id, true);
-      logFlowEvent("session_end", { endedEarly: true });
-    }
-    await store.updateParticipant(pid, { status: "ended_early" });
-    navigate(participant?.mode === "remote" ? "/ended" : "/");
-  }
-
-  async function handleFinishSession() {
-    if (!pid) return;
-    if (session) {
-      await store.endSession(session.id, false);
-      logFlowEvent("session_end", { endedEarly: false });
-    }
-    if (!inAppTests()) {
-      await store.updateParticipant(pid, { status: "completed" });
-    }
-    navigate(`/p/${pid}/summary`, { replace: true });
   }
 
   if (loading) {
@@ -277,7 +261,7 @@ export default function ScenarioFlowPage() {
         participantId={participant.id}
         scenariosCompleted={Math.min(completedScenarioIds.length, 8)}
         lensesCompleted={Math.min(completedLensIds.length, 4)}
-        onConfirmEnd={() => void handleEndSession()}
+        onConfirmEnd={() => void endCards()}
       />
       <main className="mx-auto w-full min-h-0 max-w-[720px] flex-1 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <h1 className="mb-4 text-xl font-bold text-slate-900">
@@ -338,8 +322,10 @@ export default function ScenarioFlowPage() {
             onScreen={participant.mode === "remote"}
             scenariosCompleted={completedScenarioIds.length}
             lensesCompleted={completedLensIds.length}
+            allDone={allDone}
+            testsFollow={hasInAppTests(participant)}
             onNextCard={() => navigate(`/p/${pid}/scan`)}
-            onFinishSession={() => void handleFinishSession()}
+            onFinishSession={() => void endCards()}
           />
         )}
       </main>

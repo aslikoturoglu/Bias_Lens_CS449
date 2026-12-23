@@ -1,20 +1,23 @@
-import { inAppTests } from "../../lib/inAppTests.ts";
+import FinishCardsButton from "../../components/FinishCardsButton.tsx";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../lib/ui.ts";
 
 export default function DoneStep({
   onScreen,
   scenariosCompleted,
   lensesCompleted,
+  allDone,
+  testsFollow,
   onNextCard,
   onFinishSession,
 }: {
   onScreen: boolean;
   scenariosCompleted: number;
   lensesCompleted: number;
+  allDone: boolean;
+  testsFollow: boolean;
   onNextCard: () => void;
   onFinishSession: () => void;
 }) {
-  const allDone = scenariosCompleted >= 8 && lensesCompleted >= 4;
-
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <div
@@ -45,22 +48,16 @@ export default function DoneStep({
       </p>
 
       <div className="flex w-full max-w-xs flex-col gap-2">
+        {allDone && (
+          <FinishCardsButton testsFollow={testsFollow} onClick={onFinishSession} />
+        )}
         <button
           type="button"
           onClick={onNextCard}
-          className="min-h-11 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          className={allDone ? SECONDARY_BUTTON : PRIMARY_BUTTON}
         >
           Next card
         </button>
-        {allDone && (
-          <button
-            type="button"
-            onClick={onFinishSession}
-            className="min-h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-          >
-            {inAppTests() ? "Finish the cards" : "Finish session"}
-          </button>
-        )}
       </div>
     </div>
   );

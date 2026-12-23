@@ -24,12 +24,10 @@ export default function HomePage() {
         (p) => p.status !== "ended_early",
       );
       const cardResults = await store.listCardResults({ includeDemo: true });
-      const cardCountByParticipant = new Map<string, number>();
+      const cardsByParticipant = new Map<string, Set<string>>();
       for (const r of cardResults) {
-        cardCountByParticipant.set(
-          r.participantId,
-          (cardCountByParticipant.get(r.participantId) ?? 0) + 1,
-        );
+        const done = cardsByParticipant.get(r.participantId) ?? new Set();
+        cardsByParticipant.set(r.participantId, done.add(r.scenarioId));
       }
 
       const stageByParticipant = new Map<string, StudyStage>(
@@ -60,7 +58,7 @@ export default function HomePage() {
             participant: p,
             statusLabel: resumeStatusLabel(
               p,
-              cardCountByParticipant.get(p.id) ?? 0,
+              cardsByParticipant.get(p.id)?.size ?? 0,
               sheetSessionsByParticipant.get(p.id),
               Date.now(),
               inAppTests() ? stageByParticipant.get(p.id) : undefined,

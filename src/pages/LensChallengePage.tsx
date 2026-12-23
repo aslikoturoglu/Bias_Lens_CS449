@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
+import FinishCardsButton from "../components/FinishCardsButton.tsx";
 import FlowTopBar from "../components/FlowTopBar.tsx";
 import ProgressStrips from "../components/ProgressStrips.tsx";
 import { getLens } from "../content/scenarios.ts";
 import { getLensChallenge, type LensChallengeOption } from "../content/lensChallenges.ts";
 import { useDataStore } from "../data/context.tsx";
 import type { EventType, InputMethod, Participant } from "../data/types.ts";
+import { useEndCards } from "../hooks/useEndCards.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
+import { allCardsDone, distinctIds } from "../lib/cardProgress.ts";
 import { playBeep, vibrate } from "../lib/feedback.ts";
+import { hasInAppTests } from "../lib/inAppTests.ts";
 import { isChallengeCorrect } from "../lib/lensProgress.ts";
 import { isSoundMuted } from "../lib/settings.ts";
 import { shuffle } from "../lib/shuffle.ts";
@@ -18,7 +22,6 @@ const OPTION_LETTERS = ["A", "B", "C", "D"];
 export default function LensChallengePage() {
   const { pid, lensId } = useParams<{ pid: string; lensId: string }>();
   const store = useDataStore();
-  const navigate = useNavigate();
   const location = useLocation();
 
   const routerState = location.state as {
@@ -50,7 +53,9 @@ export default function LensChallengePage() {
         }),
       ]);
       if (!cancelled) {
-        setCompletedScenarioIds(cardResults.map((r) => r.scenarioId));
+        setCompletedScenarioIds(
+          distinctIds(cardResults.map((r) => r.scenarioId)),
+        );
         const firstAttempts = lensResults.filter((r) => !r.isRepeat);
         setCompletedLensIds(firstAttempts.map((r) => r.lensId));
         setLoading(false);
@@ -62,6 +67,8 @@ export default function LensChallengePage() {
   }, [store, pid]);
 
   const { session } = useFlowSession(participant?.id, participant?.condition);
+  const allDone = allCardsDone(completedScenarioIds, completedLensIds);
+  const endCards = useEndCards(participant, session, allDone);
   const lens = lensId ? getLens(lensId) : undefined;
   const challenge = lensId ? getLensChallenge(lensId) : undefined;
 
@@ -190,20 +197,13 @@ export default function LensChallengePage() {
     (o) => o.id === challenge.correctOptionId,
   );
 
-  async function handleEndSession() {
-    if (!pid) return;
-    if (session) await store.endSession(session.id, true);
-    await store.updateParticipant(pid, { status: "ended_early" });
-    navigate(participant?.mode === "remote" ? "/ended" : "/");
-  }
-
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <FlowTopBar
         participantId={participant.id}
         scenariosCompleted={Math.min(completedScenarioIds.length, 8)}
         lensesCompleted={Math.min(completedLensIds.length, 4)}
-        onConfirmEnd={() => void handleEndSession()}
+        onConfirmEnd={() => void endCards()}
       />
       <main className="mx-auto w-full min-h-0 max-w-[720px] flex-1 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {step === "question" && (
@@ -318,16 +318,25 @@ export default function LensChallengePage() {
               ✓
             </div>
             <p className="text-lg font-semibold text-slate-900">
-              {participant.mode === "remote"
-                ? "Lens completed. You will use this lens again for the scenario cards."
-                : "Put the lens card back on the table — you will use it again for the scenario cards."}
+              {allDone
+                ? "All cards are done."
+                : participant.mode === "remote"
+                  ? "Lens completed. You will use this lens again for the scenario cards."
+                  : "Put the lens card back on the table — you will use it again for the scenario cards."}
             </p>
-            <Link
-              to={`/p/${pid}/scan`}
-              className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-            >
-              {participant.mode === "remote" ? "Next card" : "Scan next card"}
-            </Link>
+            {allDone ? (
+              <FinishCardsButton
+                testsFollow={hasInAppTests(participant)}
+                onClick={() => void endCards()}
+              />
+            ) : (
+              <Link
+                to={`/p/${pid}/scan`}
+                className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+              >
+                {participant.mode === "remote" ? "Next card" : "Scan next card"}
+              </Link>
+            )}
           </div>
         )}
       </main>
