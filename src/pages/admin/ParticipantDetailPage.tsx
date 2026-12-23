@@ -23,14 +23,6 @@ function resumeHref(participant: Participant): string {
     : `/p/${participant.id}/sheet`;
 }
 
-function formatMs(ms: number): string {
-  return `${(ms / 1000).toFixed(1)} s`;
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString();
-}
-
 function scenariosDone(results: CardResult[]): number {
   return distinctIds(results.map((r) => r.scenarioId)).length;
 }
@@ -68,22 +60,16 @@ function CardResultCard({ result }: { result: CardResult }) {
 
   return (
     <div className="flex flex-col gap-3 rounded-md border border-slate-200 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">
-          {result.scenarioId} — {scenario?.title ?? "Unknown scenario"}
-        </h3>
-        <span className="text-xs text-slate-500">
-          {new Date(result.completedAt).toLocaleString()}
-        </span>
-      </div>
+      <h3 className="text-sm font-semibold text-slate-900">
+        {result.scenarioId} — {scenario?.title ?? "Unknown scenario"}
+      </h3>
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
         <span>
           Lens chosen:{" "}
           <strong>
             {chosenLens ? `${chosenLens.symbol} ${chosenLens.name}` : result.lensChosen}
-          </strong>{" "}
-          ({result.lensInputMethod})
+          </strong>
         </span>
         <CorrectnessBadge
           kind={result.lensCorrect ? "correct" : "incorrect"}
@@ -95,9 +81,6 @@ function CardResultCard({ result }: { result: CardResult }) {
                 }`
           }
         />
-        <span className="text-slate-500">
-          Scenario input: {result.scenarioInputMethod}
-        </span>
       </div>
 
       {scenario && (
@@ -157,10 +140,6 @@ function CardResultCard({ result }: { result: CardResult }) {
           </p>
         )}
       </div>
-
-      <p className="text-xs text-slate-400">
-        Total time: {formatMs(result.totalMs)}
-      </p>
     </div>
   );
 }
@@ -174,29 +153,19 @@ function LensResultCard({ result }: { result: LensChallengeResult }) {
 
   return (
     <div className="flex flex-col gap-2 rounded-md border border-slate-200 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">
-          {result.lensId} — {lens?.name ?? "Unknown lens"}
-          {result.isRepeat && (
-            <span className="ml-2 rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-              Repeat
-            </span>
-          )}
-        </h3>
-        <span className="text-xs text-slate-500">
-          {new Date(result.completedAt).toLocaleString()}
-        </span>
-      </div>
+      <h3 className="text-sm font-semibold text-slate-900">
+        {result.lensId} — {lens?.name ?? "Unknown lens"}
+        {result.isRepeat && (
+          <span className="ml-2 rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+            Repeat
+          </span>
+        )}
+      </h3>
 
       <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
         <CorrectnessBadge kind={result.correct ? "correct" : "incorrect"} />
         chose <strong>{result.chosenCategory}</strong>
-        {chosenOption && <>: "{chosenOption.text}"</>} ({result.inputMethod})
-      </p>
-
-      <p className="text-xs text-slate-400">
-        Option order shown: {result.optionOrder.join(", ")} · Time to answer:{" "}
-        {formatMs(result.timeToAnswerMs)}
+        {chosenOption && <>: "{chosenOption.text}"</>}
       </p>
     </div>
   );
@@ -220,18 +189,8 @@ function AttemptSection({ group }: { group: AttemptGroup }) {
           Attempt {attemptNumber}
         </h3>
         <StatusBadge finished={session.endedAt !== null} />
-        <span
-          className="font-mono text-xs text-slate-400"
-          title="Session id — used for database lookups only"
-        >
-          {session.id}
-        </span>
       </div>
       <div className="flex flex-wrap gap-4 text-sm text-slate-700">
-        <span>Started: {formatDate(session.startedAt)}</span>
-        <span>
-          Ended: {session.endedAt ? formatDate(session.endedAt) : "—"}
-        </span>
         <span>{scenariosDone(cardResults)} / 8 scenarios completed</span>
         <span>
           {lensSummary.completed}/4 lens challenges completed,{" "}

@@ -151,6 +151,10 @@ holds this phone only. The file contains names. **Untick "Show names" before
 exporting a file that leaves the team** (or before showing the list to others):
 the name column is then left out.
 
+The **Details** button on the page shows the answers only. Times are in the Excel
+file; how each card was opened (scanned or typed) is in the `records` table of
+the study database.
+
 Scenarios, accuracy and lens challenges count each card once, by its first
 answer. "Completed" also covers sessions that were ended early.
 
