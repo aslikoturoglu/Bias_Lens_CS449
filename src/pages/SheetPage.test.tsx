@@ -83,6 +83,21 @@ describe("SheetPage", () => {
     expect(participant?.status).toBe("completed");
   });
 
+  it("keeps counting from the first start after leaving and coming back", async () => {
+    const store = createTestStore();
+    await seedParticipant(store);
+    const first = renderSheetPage(store);
+    await waitForSheetStarted(store);
+    first.unmount();
+
+    await act(async () => {
+      vi.advanceTimersByTime(4 * 60 * 1000);
+    });
+    renderSheetPage(store);
+    expect(await screen.findByText(/^(6:00|5:5\d)$/)).toBeInTheDocument();
+    expect(await store.listSessionsByParticipant("P001")).toHaveLength(1);
+  });
+
   it("finishes automatically with finishedEarly: false once the 10 minutes run out", async () => {
     const store = createTestStore();
     await seedParticipant(store);

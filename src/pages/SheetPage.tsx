@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import InfoSheetViewer from "../components/InfoSheetViewer.tsx";
 import Modal from "../components/Modal.tsx";
@@ -6,8 +6,8 @@ import { useDataStore } from "../data/context.tsx";
 import type { Participant } from "../data/types.ts";
 import { useFlowSession } from "../hooks/useFlowSession.ts";
 import { formatClock } from "../lib/formatClock.ts";
-import { SHEET_READING_SECONDS } from "../lib/sheetProgress.ts";
-import { inAppTests } from "../lib/inAppTests.ts";
+import { SHEET_READING_SECONDS, sheetSecondsLeft } from "../lib/sheetProgress.ts";
+import { hasInAppTests } from "../lib/inAppTests.ts";
 import { UnsavedNotice } from "./study/StudyDone.tsx";
 
 export default function SheetPage() {
@@ -20,7 +20,7 @@ export default function SheetPage() {
   const [participant, setParticipant] = useState<Participant | null>(null);
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<"reading" | "done">("reading");
-  const [remainingSeconds, setRemainingSeconds] = useState(SHEET_READING_SECONDS);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (!pid) return;
@@ -38,10 +38,9 @@ export default function SheetPage() {
 
   const { session } = useFlowSession(participant?.id, participant?.condition);
 
-  const startRef = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    startRef.current = Date.now();
-  }, []);
+  const remainingSeconds = session
+    ? sheetSecondsLeft(session.startedAt, now)
+    : SHEET_READING_SECONDS;
 
   const startedLoggedRef = useRef(false);
   useEffect(() => {
@@ -58,43 +57,34 @@ export default function SheetPage() {
     });
   }, [session, pid, store]);
 
+  const testsFollow = participant !== null && hasInAppTests(participant);
   const finishedRef = useRef(false);
   const finish = useCallback(
     (finishedEarly: boolean) => {
-      if (finishedRef.current || !pid) return;
+      if (finishedRef.current || !pid || !session) return;
       finishedRef.current = true;
       setStep("done");
-      const elapsedMs = Date.now() - (startRef.current ?? Date.now());
-      if (session) {
-        void store.logEvent({
-          participantId: pid,
-          sessionId: session.id,
-          scenarioId: null,
-          type: "sheet_ended",
-          payload: { finishedEarly, elapsedMs },
-          inputMethod: null,
-          msSinceSessionStart: elapsedMs,
-        });
-        void store.endSession(session.id, false);
-      }
-      if (!inAppTests()) {
+      const elapsedMs = Date.now() - new Date(session.startedAt).getTime();
+      void store.logEvent({
+        participantId: pid,
+        sessionId: session.id,
+        scenarioId: null,
+        type: "sheet_ended",
+        payload: { finishedEarly, elapsedMs },
+        inputMethod: null,
+        msSinceSessionStart: elapsedMs,
+      });
+      void store.endSession(session.id, false);
+      if (!testsFollow) {
         void store.updateParticipant(pid, { status: "completed" });
       }
     },
-    [pid, session, store],
+    [pid, session, store, testsFollow],
   );
 
   useEffect(() => {
     if (step !== "reading") return;
-    const interval = window.setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, [step]);
 
@@ -132,17 +122,17 @@ export default function SheetPage() {
           ✓
         </div>
         <p className="text-lg font-semibold text-slate-900">
-          {inAppTests()
+          {testsFollow
             ? "Thank you. Next is a second short reading test."
             : "Please hand the phone back to the facilitator."}
         </p>
         <UnsavedNotice />
         <Link
-          to={inAppTests() ? `/p/${pid}/study` : "/"}
+          to={testsFollow ? `/p/${pid}/study` : "/"}
           replace
           className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
         >
-          {inAppTests() ? "Continue" : "Back to home"}
+          {testsFollow ? "Continue" : "Back to home"}
         </Link>
       </main>
     );
